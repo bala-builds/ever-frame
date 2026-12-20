@@ -17,22 +17,13 @@ export async function GET() {
   }
 
   const service = createServiceSupabase();
-  const [{ count: eventCount }, { data: photos }] = await Promise.all([
-    service
-      .from("events")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_id", profile.id),
-    service
-      .from("photos")
-      .select("file_size_bytes")
-      .eq("owner_id", profile.id)
-      .neq("status", "removed"),
-  ]);
+  const { count: eventCount } = await service
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", profile.id);
 
-  const storageUsedBytes = (photos ?? []).reduce(
-    (sum, p) => sum + Number(p.file_size_bytes ?? 0),
-    0,
-  );
+  // Running total maintained by the photos trigger (migration 0006).
+  const storageUsedBytes = Number(profile.storage_used_bytes ?? 0);
 
   return NextResponse.json({
     profile,
