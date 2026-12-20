@@ -67,14 +67,10 @@ export async function POST(
     }
   }
 
-  // Storage quota check
-  const { data: usageRows } = await service
-    .from("photos")
-    .select("file_size_bytes")
-    .eq("owner_id", auth.profile.id)
-    .neq("status", "removed");
-
-  const usedBytes = (usageRows ?? []).reduce((sum, r) => sum + Number(r.file_size_bytes ?? 0), 0);
+  // Storage quota check. The running total is kept on profiles by the photos
+  // trigger (migration 0006); this used to select file_size_bytes for every
+  // photo the photographer owns on every single upload.
+  const usedBytes = Number(auth.profile.storage_used_bytes ?? 0);
   if (usedBytes + input.file_size_bytes > auth.profile.storage_quota_bytes) {
     return NextResponse.json(
       { error: "Storage quota exceeded. Remove unused photos or contact admin." },
