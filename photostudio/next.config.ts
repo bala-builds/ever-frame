@@ -16,9 +16,27 @@ const nextConfig: NextConfig = {
       process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
     NEXT_PUBLIC_EVENT_BASE_URL:
       process.env.PUBLIC_EVENT_BASE_URL ?? process.env.NEXT_PUBLIC_EVENT_BASE_URL ?? "http://localhost:3000",
+    // Face models + ORT runtime. Empty means public/face/; an R2/CDN prefix keeps
+    // the ~31 MB of assets off the Vercel bandwidth bill.
+    NEXT_PUBLIC_FACE_MODEL_BASE: process.env.NEXT_PUBLIC_FACE_MODEL_BASE ?? "",
   },
   images: {
     unoptimized: true,
+  },
+  // Face models and onnxruntime wasm bundle are served from /face/.
+  // ~29.6 MB raw / ~17.9 MB gzipped over CDN, downloaded once and cached forever.
+  // Intentionally no COOP/COEP here: those headers only take effect on HTML documents
+  // (where require-corp would block cross-origin R2 images), so ORT runs single-threaded SIMD.
+  async headers() {
+    return [
+      {
+        source: "/face/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+        ],
+      },
+    ];
   },
   serverExternalPackages: ["sharp"],
 };
