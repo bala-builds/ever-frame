@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStudioApi } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
-import { getServerEnv, isFaceWorkerConfigured } from "@/lib/env";
+import { getServerEnv } from "@/lib/env";
 import { deleteR2Objects, getR2ObjectBuffer, putR2Object } from "@/lib/r2";
 import { detectImageMimeFromBytes } from "@/lib/security";
 import { processImageVariants } from "@/lib/images";
@@ -119,14 +119,8 @@ export async function POST(
         { onConflict: "idempotency_key" },
       );
 
-      if (isFaceWorkerConfigured()) {
-        const env = getServerEnv();
-        fetch(`${env.faceWorkerUrl.replace(/\/$/, "")}/index/run?event_id=${encodeURIComponent(id)}&limit=10`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${env.faceWorkerSecret}` },
-          signal: AbortSignal.timeout(5000),
-        }).catch(() => undefined);
-      }
+      // The face_index job stays queued; the studio tab picks it up through
+      // GET /api/events/[id]/face-index and posts the embeddings itself.
     }
 
     return NextResponse.json({ photo: updated });
