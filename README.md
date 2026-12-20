@@ -33,4 +33,7 @@ Sign up once via `http://localhost:3000/signup` with `balabot0204@gmail.com` (th
 
 ## Phase 3 & 4 notes
 - **Google Drive auto-sync (Phase 3):** Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` to `.env` when ready to wire OAuth + `changes.watch`.
-- **Selfie face search (Phase 4):** `face_embeddings` table and `match_event_faces()` SQL function are ready; guest consent/camera UI discards raw selfies immediately until the licensed inference worker is attached.
+- **Selfie face search (Phase 4):** runs entirely in the browser. `photostudio/src/lib/face-embed-client.ts` loads SCRFD (`public/face/det_500m.onnx`, 2.5 MB) and ArcFace w600k_mbf (`public/face/w600k_mbf.onnx`, 13.6 MB) through onnxruntime-web, produces a 512-d embedding on the guest's phone, and posts only that vector to `/api/guest/[slug]/search`. The raw selfie never leaves the device. Event photos are embedded the same way from the studio tab via `/api/events/[id]/face-index` (GET work list, POST embeddings). No Python, no PyTorch, no Modal worker.
+  - `face_embeddings.model_version` is now a hard filter in `match_event_faces()`: run migration `0005_face_model_v2.sql` and re-index each event, because facenet-vggface2 vectors are not comparable with ArcFace vectors.
+  - Default match threshold is 0.40 for the new model (0.55 was calibrated for the old one). Tune it in `platform_settings.face_match_threshold`.
+  - Model weights (InsightFace buffalo_s) are released for non-commercial research use. Resolve licensing before charging for events.
