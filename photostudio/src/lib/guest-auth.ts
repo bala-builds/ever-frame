@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { generateOpaqueToken, sha256Hex } from "@/lib/security";
-import { cached } from "@/lib/guest-cache";
+import { cached, invalidateCacheKey } from "@/lib/guest-cache";
 
 export interface GuestEventRow {
   id: string;
@@ -88,19 +88,29 @@ export async function hasGuestSession(event: GuestEventRow): Promise<boolean> {
   const token = cookieStore.get(`ef_ev_${event.slug}`)?.value;
   if (!token) return false;
 
-  const service = createServiceSupabase();
   const tokenHash = sha256Hex(token);
-  const { data } = await service
-    .from("event_access_sessions")
-    .select("id, access_version, expires_at")
-    .eq("event_id", event.id)
-    .eq("session_token_hash", tokenHash)
-    .maybeSingle();
+  const cacheKey = `session:${event.id}:${tokenHash}:${event.access_version}`;
 
-  if (!data) return false;
-  if (data.access_version !== event.access_version) return false;
-  if (new Date(data.expires_at).getTime() < Date.now()) return false;
-  return true;
+  // One row lookup per guest per minute instead of one per request. Only valid
+  // sessions are cached: an invalid token is cheap to reject and re-checking it
+  // keeps revocation immediate.
+  const ok = await cached(cacheKey, 60_000, async () => {
+    const service = createServiceSupabase();
+    const { data } = await service
+      .from("event_access_sessions")
+      .select("id, access_version, expires_at")
+      .eq("event_id", event.id)
+      .eq("session_token_hash", tokenHash)
+      .maybeSingle();
+
+    if (!data) return false;
+    if (data.access_version !== event.access_version) return false;
+    if (new Date(data.expires_at).getTime() < Date.now()) return false;
+    return true;
+  });
+
+  if (!ok) invalidateCacheKey(cacheKey);
+  return ok;
 }
 
 export async function getOrCreateAnalyticsSession(response?: NextResponse): Promise<{
@@ -128,7 +138,7 @@ export async function getOrCreateAnalyticsSession(response?: NextResponse): Prom
   return { sessionId, source };
 }
 
-export async function logAnalyticsEvent(params: {
+export type AnalyticsEventInput = {
   eventId: string;
   sessionId: string;
   eventType:
@@ -144,21 +154,38 @@ export async function logAnalyticsEvent(params: {
   source: "qr" | "direct_link" | "unknown";
   photoId?: string;
   dedupeKey?: string;
-}) {
+};
+
+/**
+ * Write several analytics rows in one request. A selfie search used to make two
+ * separate inserts (attempt, then complete/zero-match); they are one round trip
+ * now. Rows with a dedupe key are upserted, the rest are plain inserts.
+ */
+export async function logAnalyticsEvents(events: AnalyticsEventInput[]): Promise<void> {
+  if (events.length === 0) return;
   const service = createServiceSupabase();
+  const rows = events.map((e) => ({
+    event_id: e.eventId,
+    session_id: e.sessionId,
+    event_type: e.eventType,
+    source_attribution: e.source,
+    photo_id: e.photoId ?? null,
+    dedupe_key: e.dedupeKey ?? null,
+  }));
+
   try {
-    await service.from("analytics_events").upsert(
-      {
-        event_id: params.eventId,
-        session_id: params.sessionId,
-        event_type: params.eventType,
-        source_attribution: params.source,
-        photo_id: params.photoId ?? null,
-        dedupe_key: params.dedupeKey ?? null,
-      },
-      params.dedupeKey ? { onConflict: "dedupe_key", ignoreDuplicates: true } : undefined,
-    );
+    if (rows.some((r) => r.dedupe_key)) {
+      await service
+        .from("analytics_events")
+        .upsert(rows, { onConflict: "dedupe_key", ignoreDuplicates: true });
+    } else {
+      await service.from("analytics_events").insert(rows);
+    }
   } catch {
     // Non-blocking analytics logging
   }
+}
+
+export async function logAnalyticsEvent(params: AnalyticsEventInput): Promise<void> {
+  await logAnalyticsEvents([params]);
 }

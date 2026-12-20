@@ -44,6 +44,10 @@ export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): P
   return value as Promise<T>;
 }
 
+export function invalidateCacheKey(key: string): void {
+  store.delete(key);
+}
+
 export function invalidateGuestEvent(slug: string): void {
   store.delete(`event:${slug}`);
   store.delete(`counts:${slug}`);

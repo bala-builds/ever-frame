@@ -40,10 +40,25 @@ export async function createPresignedPutUrl(
   return getSignedUrl(getR2Client(), cmd, { expiresIn });
 }
 
+// Signing is not free: measured at ~0.8 ms per URL, a gallery page signs 48 of
+// them and a selfie search up to 200, which is 40-160 ms of CPU per response.
+// The same object is requested over and over (every guest page load re-signs the
+// same 24 thumbnails), so URLs are reused for most of their lifetime.
+type CachedPresignedUrl = { url: string; expiresAt: number };
+const presignedGetCache = new Map<string, CachedPresignedUrl>();
+const PRESIGN_CACHE_MAX = 5000;
+
 export async function createPresignedGetUrl(
   key: string,
   options?: { expiresIn?: number; downloadFilename?: string },
 ): Promise<string> {
+  const expiresIn = options?.expiresIn ?? 600;
+  const cacheKey = `${key}|${expiresIn}|${options?.downloadFilename ?? ""}`;
+  const now = Date.now();
+
+  const hit = presignedGetCache.get(cacheKey);
+  if (hit && hit.expiresAt > now) return hit.url;
+
   const env = getServerEnv();
   const cmd = new GetObjectCommand({
     Bucket: env.r2Bucket,
@@ -54,7 +69,21 @@ export async function createPresignedGetUrl(
         }
       : {}),
   });
-  return getSignedUrl(getR2Client(), cmd, { expiresIn: options?.expiresIn ?? 600 });
+  const url = await getSignedUrl(getR2Client(), cmd, { expiresIn });
+
+  // Keep a two-minute margin so a URL handed to a browser is never already stale.
+  const ttlMs = Math.max(30_000, (expiresIn - 120) * 1000);
+  if (presignedGetCache.size >= PRESIGN_CACHE_MAX) {
+    for (const [k, v] of presignedGetCache) {
+      if (v.expiresAt <= now) presignedGetCache.delete(k);
+    }
+    if (presignedGetCache.size >= PRESIGN_CACHE_MAX) {
+      const oldest = presignedGetCache.keys().next();
+      if (!oldest.done) presignedGetCache.delete(oldest.value);
+    }
+  }
+  presignedGetCache.set(cacheKey, { url, expiresAt: now + ttlMs });
+  return url;
 }
 
 export async function putR2Object(
