@@ -307,9 +307,13 @@ export function EventWorkspaceClient({
     });
     await Promise.all(workers);
     await loadPhotos();
+    if (event.allow_face_search) {
+      void handleRunFaceIndex();
+    }
   }
 
   async function handleRunFaceIndex() {
+    if (indexingFaces) return;
     setIndexingFaces(true);
     setFaceMsg("Loading the face model…");
     let processed = 0;
@@ -456,6 +460,9 @@ export function EventWorkspaceClient({
         `Sync complete: ${s.imported} imported, ${s.skipped} skipped, ${s.removed} removed, ${s.failed} failed.`,
       );
       await loadPhotos();
+      if (event.allow_face_search && s.imported > 0) {
+        void handleRunFaceIndex();
+      }
     } catch (err) {
       setDriveMsg(err instanceof Error ? err.message : "Sync failed");
     } finally {
@@ -1004,6 +1011,11 @@ export function EventWorkspaceClient({
                 <p><strong>Status:</strong> <span className="font-medium capitalize text-[#161614]">{driveConn.status.replace("_", " ")}</span></p>
                 <p><strong>Drive photos imported:</strong> {driveConn.file_count_discovered ?? 0}</p>
                 <p><strong>Last sync:</strong> {driveConn.last_synced_at ? new Date(driveConn.last_synced_at).toLocaleString() : "Never"}</p>
+                {event.allow_face_search && (
+                  <p className="text-[#5c5b55]">
+                    <strong>Face indexing:</strong> Runs free in your browser automatically after uploads/Sync now. Keep this event tab open while indexing; photos synced while away will index next time you open this tab.
+                  </p>
+                )}
                 {driveConn.last_error && (
                   <p className="text-amber-800"><strong>Note:</strong> {driveConn.last_error}</p>
                 )}

@@ -14,6 +14,22 @@ import {
 
 const EMBEDDING_MODEL_VERSION = "arcface-mbf-w600k-v1";
 const EMBEDDING_DIM = 512;
+const SEARCH_RATE_LIMIT_MAX = 15;
+const SEARCH_RATE_WINDOW_MS = 60_000;
+const searchBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkSearchRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = searchBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    if (searchBuckets.size > 5000) searchBuckets.clear();
+    searchBuckets.set(key, { count: 1, resetAt: now + SEARCH_RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= SEARCH_RATE_LIMIT_MAX) return false;
+  entry.count += 1;
+  return true;
+}
 
 /**
  * Selfie search.
@@ -38,6 +54,14 @@ export async function POST(
   }
   if (!event.allow_face_search) {
     return NextResponse.json({ error: "Selfie search is disabled for this event" }, { status: 403 });
+  }
+
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!checkSearchRateLimit(`${event.id}:${clientIp}`)) {
+    return NextResponse.json(
+      { error: "Too many searches right now. Please wait a minute and try again." },
+      { status: 429 },
+    );
   }
 
   const body = (await request.json().catch(() => null)) as

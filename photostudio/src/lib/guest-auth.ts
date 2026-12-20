@@ -23,7 +23,9 @@ export interface GuestEventRow {
   expires_at: string | null;
 }
 
-const EVENT_CACHE_TTL_MS = 30_000;
+// Keep event metadata TTL short (5s) so unpublishing or rotating access codes
+// propagates quickly across multiple Vercel serverless instances.
+const EVENT_CACHE_TTL_MS = 5_000;
 const COUNT_CACHE_TTL_MS = 60_000;
 
 export async function getGuestEventBySlug(slug: string): Promise<GuestEventRow | null> {

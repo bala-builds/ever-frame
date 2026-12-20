@@ -59,10 +59,12 @@ create index if not exists idx_face_embeddings_hnsw_cosine
   on public.face_embeddings using hnsw (embedding vector_cosine_ops)
   with (m = 16, ef_construction = 64);
 
--- Match the grants Supabase gives public tables; RLS still has no policies for
--- this table, so anon/authenticated cannot read it (all access is service role).
+-- Security: enable RLS and deny all direct client access (service_role only).
+-- New partitioned tables do NOT inherit RLS from the dropped table.
+alter table public.face_embeddings enable row level security;
+
+revoke all on public.face_embeddings from public, anon, authenticated;
 grant all on public.face_embeddings to service_role;
-grant select, insert, update, delete on public.face_embeddings to authenticated, anon;
 
 analyze public.face_embeddings;
 

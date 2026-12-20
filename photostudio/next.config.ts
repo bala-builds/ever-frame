@@ -20,18 +20,16 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  // Face models and the onnxruntime wasm bundle are served from /face/.
-  // Long cache: a browser downloads them once per device (~16 MB).
-  // COOP/COEP are what allow multi-threaded wasm; without them ORT falls back
-  // to a single thread, which still works but is slower.
+  // Face models and onnxruntime wasm bundle are served from /face/.
+  // ~29.6 MB raw / ~17.9 MB gzipped over CDN, downloaded once and cached forever.
+  // Intentionally no COOP/COEP here: those headers only take effect on HTML documents
+  // (where require-corp would block cross-origin R2 images), so ORT runs single-threaded SIMD.
   async headers() {
     return [
       {
         source: "/face/:path*",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
         ],
       },

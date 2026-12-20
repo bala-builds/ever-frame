@@ -68,3 +68,24 @@ create trigger trg_photos_storage_used
   after insert or delete or update of file_size_bytes, status, owner_id
   on public.photos
   for each row execute function public.sync_profile_storage_used();
+
+-- Prevent photographers from resetting their own storage_used_bytes via REST
+create or replace function public.prevent_profile_privilege_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.role is distinct from old.role
+       or new.status is distinct from old.status
+       or new.event_quota is distinct from old.event_quota
+       or new.storage_quota_bytes is distinct from old.storage_quota_bytes
+       or new.storage_used_bytes is distinct from old.storage_used_bytes then
+      raise exception 'Only administrators may modify role, status, or quotas';
+    end if;
+  end if;
+  return new;
+end;
+$$;

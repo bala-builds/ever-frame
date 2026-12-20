@@ -12,9 +12,16 @@ Event photography delivery platform built with **Next.js (App Router)**, **TypeS
 ## Setup steps
 
 ### 1. Apply database migrations
-Open **Supabase Dashboard → SQL Editor** and run:
+Open **Supabase Dashboard → SQL Editor** and run in order:
 1. `supabase/migrations/0001_initial_schema.sql`
 2. *(Optional, if `balabot0204@gmail.com` already signed up before step 1)* `supabase/migrations/0002_promote_admin.sql`
+3. `supabase/migrations/0003_face_threshold_setting.sql`
+4. `supabase/migrations/0004_pgvector_hnsw_index.sql`
+5. `supabase/migrations/0005_face_embeddings_partitioned.sql`
+6. `supabase/migrations/0006_match_event_faces_hnsw.sql`
+7. `supabase/migrations/0007_storage_used_counter.sql`
+8. `supabase/migrations/0008_face_threshold_arcface.sql`
+9. `supabase/migrations/0009_enforce_face_embeddings_rls.sql` *(safety check enforcing RLS on partitioned `face_embeddings`)*
 
 ### 2. Configure Cloudflare R2 CORS
 In **Cloudflare Dashboard → R2 → `everframe` → Settings → CORS Policy**, allow `GET`, `PUT`, `HEAD` from `http://localhost:3000` and `http://localhost:3001` with `AllowedHeaders: ["*"]` and `ExposeHeaders: ["ETag", "Content-Length", "Content-Type"]`.
@@ -33,7 +40,7 @@ Sign up once via `http://localhost:3000/signup` with `balabot0204@gmail.com` (th
 
 ## Phase 3 & 4 notes
 - **Google Drive auto-sync (Phase 3):** Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` to `.env` when ready to wire OAuth + `changes.watch`.
-- **Selfie face search (Phase 4):** runs entirely in the browser. `photostudio/src/lib/face-embed-client.ts` loads SCRFD (`public/face/det_500m.onnx`, 2.5 MB) and ArcFace w600k_mbf (`public/face/w600k_mbf.onnx`, 13.6 MB) through onnxruntime-web, produces a 512-d embedding on the guest's phone, and posts only that vector to `/api/guest/[slug]/search`. The raw selfie never leaves the device. Event photos are embedded the same way from the studio tab via `/api/events/[id]/face-index` (GET work list, POST embeddings). No Python, no PyTorch, no Modal worker.
-  - `face_embeddings.model_version` is now a hard filter in `match_event_faces()`: run migration `0005_face_model_v2.sql` and re-index each event, because facenet-vggface2 vectors are not comparable with ArcFace vectors.
-  - Default match threshold is 0.40 for the new model (0.55 was calibrated for the old one). Tune it in `platform_settings.face_match_threshold`.
-  - Model weights (InsightFace buffalo_s) are released for non-commercial research use. Resolve licensing before charging for events.
+- **Selfie face search (Phase 4):** runs **100% free in the browser** via `onnxruntime-web` (single-threaded SIMD). `photostudio/src/lib/face-embed-client.ts` loads SCRFD (`det_500m.onnx`, 2.41 MB raw / 2.23 MB gzip), ArcFace `w600k_mbf.onnx` (12.99 MB raw / 12.05 MB gzip), and `ort-wasm-simd-threaded.wasm` (14.16 MB raw / 3.63 MB gzip) — **~29.6 MB raw / ~17.9 MB gzipped over CDN**, cached immutably after first load. Raw selfies never leave the guest's phone; only a 512-d unit vector is sent to `/api/guest/[slug]/search` (`pgvector` HNSW partitioned index). Event photos auto-index in the photographer's browser right after upload or Drive **Sync now** (photos synced while the tab is closed index the next time the event tab is opened).
+  - `face_embeddings.model_version` is a hard filter in `match_event_faces()`: run migrations `0005`–`0009` and re-index any old `facenet-vggface2` events (incompatible with ArcFace vectors).
+  - Default match threshold is `0.40` (tunable live in Admin → Settings via `platform_settings.face_match_threshold`).
+  - **Licensing:** Bundled InsightFace `buffalo_s` weights (`det_500m.onnx`, `w600k_mbf.onnx`) are for **non-commercial research use only**. Resolve commercial licensing or swap weights before charging paying clients.

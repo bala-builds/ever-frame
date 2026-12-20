@@ -15,8 +15,8 @@ export default function AdminSettingsPage() {
     max_upload_mb: 25,
     enable_drive_sync: false,
     enable_face_search: false,
-    calibration_version: "v0.1-uncalibrated",
-    face_match_threshold: 0.55,
+    calibration_version: "arcface-mbf-w600k-v1",
+    face_match_threshold: 0.4,
   });
 
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function AdminSettingsPage() {
             <div className="flex items-center justify-between text-xs">
               <label className="font-medium">Face match similarity threshold (live)</label>
               <span className="font-mono font-semibold text-[#111318]">
-                {Number(form.face_match_threshold ?? 0.55).toFixed(2)}
+                {Number(form.face_match_threshold ?? 0.4).toFixed(2)}
               </span>
             </div>
             <input
@@ -129,7 +129,7 @@ export default function AdminSettingsPage() {
               min={0.25}
               max={0.9}
               step={0.01}
-              value={Number(form.face_match_threshold ?? 0.55)}
+              value={Number(form.face_match_threshold ?? 0.4)}
               onChange={(e) =>
                 setForm({ ...form, face_match_threshold: Number(e.target.value) })
               }

@@ -11,8 +11,8 @@
  *   - the studio workspace, to embed uploaded event photos before they are
  *     written to face_embeddings
  *
- * Models live in /face/ (public/face/). They are ~16 MB total and are cached by
- * the browser after the first load.
+ * Models live in /face/ (public/face/). They are ~29.6 MB raw (~17.9 MB gzipped
+ * over CDN) and are cached immutably by the browser after the first load.
  */
 
 export const EMBEDDING_MODEL_VERSION = "arcface-mbf-w600k-v1";
@@ -73,10 +73,9 @@ export function loadFaceEngine(): Promise<FaceEngine> {
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
     const ort = await import("onnxruntime-web");
-    // Single-threaded unless the page is cross-origin isolated; the headers in
-    // next.config.ts opt in to threads where the host supports them.
-    const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 1 : 1;
-    ort.env.wasm.numThreads = Math.max(1, Math.min(4, cores));
+    // Single-threaded SIMD: avoids silent SharedArrayBuffer warnings and keeps
+    // R2 cross-origin images working without COEP: require-corp on HTML pages.
+    ort.env.wasm.numThreads = 1;
     ort.env.wasm.wasmPaths = "/face/";
     const [detector, embedder] = await Promise.all([
       ort.InferenceSession.create("/face/det_500m.onnx", { executionProviders: ["wasm"] }),
