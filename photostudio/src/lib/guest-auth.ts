@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { generateOpaqueToken, sha256Hex } from "@/lib/security";
+import { cached } from "@/lib/guest-cache";
 
 export interface GuestEventRow {
   id: string;
@@ -22,40 +23,51 @@ export interface GuestEventRow {
   expires_at: string | null;
 }
 
-/**
- * Event rows change rarely (publish, access code, watermark flags) and every
- * guest page view, photo request and selfie search used to re-read the row.
- * 30s is short enough that a code change or an unpublish lands while the guest
- * is still looking, and long enough that a burst of guests costs one query.
- */
 const EVENT_CACHE_TTL_MS = 30_000;
-const EVENT_CACHE_MAX = 500;
-const eventCache = new Map<string, { at: number; value: GuestEventRow | null }>();
-
-/** Drop a cached event after a studio edit, if the caller wants it immediate. */
-export function invalidateGuestEventCache(slug: string): void {
-  eventCache.delete(slug);
-}
+const COUNT_CACHE_TTL_MS = 60_000;
 
 export async function getGuestEventBySlug(slug: string): Promise<GuestEventRow | null> {
-  const cached = eventCache.get(slug);
-  if (cached && Date.now() - cached.at < EVENT_CACHE_TTL_MS) {
-    return cached.value;
-  }
+  // The event row changes rarely (status, access mode, feature flags) but is read
+  // on every guest request. 30s of staleness is the trade for one less round trip;
+  // studio writes invalidate this process immediately.
+  return cached(`event:${slug}`, EVENT_CACHE_TTL_MS, async () => {
+    const service = createServiceSupabase();
+    const { data } = await service
+      .from("events")
+      .select(
+        "id, slug, title, description, event_date, studio_name, cover_key, status, access_mode, access_version, allow_browse, allow_face_search, allow_downloads, watermark_previews, watermark_downloads, expires_at",
+      )
+      .eq("slug", slug)
+      .maybeSingle();
 
-  const service = createServiceSupabase();
-  const { data } = await service
-    .from("events")
-    .select(
-      "id, slug, title, description, event_date, studio_name, cover_key, status, access_mode, access_version, allow_browse, allow_face_search, allow_downloads, watermark_previews, watermark_downloads, expires_at",
-    )
-    .eq("slug", slug)
-    .maybeSingle();
+    return (data as GuestEventRow) ?? null;
+  });
+}
 
-  const row = (data as GuestEventRow) ?? null;
-  if (eventCache.size > EVENT_CACHE_MAX) eventCache.clear();
-  eventCache.set(slug, { at: Date.now(), value: row });
-  return row;
+/**
+ * Photo counts used to tell a guest whether indexing is still running.
+ * Two exact counts per selfie search is a full scan of the event's photos on
+ * every search, so they are cached per event for a minute instead.
+ */
+export async function getEventIndexCounts(
+  event: GuestEventRow,
+): Promise<{ totalVisible: number; searchableCount: number }> {
+  return cached(`counts:${event.slug}`, COUNT_CACHE_TTL_MS, async () => {
+    const service = createServiceSupabase();
+    const [{ count: totalVisible }, { count: searchableCount }] = await Promise.all([
+      service
+        .from("photos")
+        .select("id", { count: "exact", head: true })
+        .eq("event_id", event.id)
+        .in("status", ["visible", "indexing", "searchable"]),
+      service
+        .from("photos")
+        .select("id", { count: "exact", head: true })
+        .eq("event_id", event.id)
+        .eq("status", "searchable"),
+    ]);
+    return { totalVisible: totalVisible ?? 0, searchableCount: searchableCount ?? 0 };
+  });
 }
 
 export function isEventAccessible(event: GuestEventRow): { ok: boolean; reason?: string } {
