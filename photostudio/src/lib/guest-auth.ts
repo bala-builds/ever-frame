@@ -22,7 +22,27 @@ export interface GuestEventRow {
   expires_at: string | null;
 }
 
+/**
+ * Event rows change rarely (publish, access code, watermark flags) and every
+ * guest page view, photo request and selfie search used to re-read the row.
+ * 30s is short enough that a code change or an unpublish lands while the guest
+ * is still looking, and long enough that a burst of guests costs one query.
+ */
+const EVENT_CACHE_TTL_MS = 30_000;
+const EVENT_CACHE_MAX = 500;
+const eventCache = new Map<string, { at: number; value: GuestEventRow | null }>();
+
+/** Drop a cached event after a studio edit, if the caller wants it immediate. */
+export function invalidateGuestEventCache(slug: string): void {
+  eventCache.delete(slug);
+}
+
 export async function getGuestEventBySlug(slug: string): Promise<GuestEventRow | null> {
+  const cached = eventCache.get(slug);
+  if (cached && Date.now() - cached.at < EVENT_CACHE_TTL_MS) {
+    return cached.value;
+  }
+
   const service = createServiceSupabase();
   const { data } = await service
     .from("events")
@@ -32,7 +52,10 @@ export async function getGuestEventBySlug(slug: string): Promise<GuestEventRow |
     .eq("slug", slug)
     .maybeSingle();
 
-  return (data as GuestEventRow) ?? null;
+  const row = (data as GuestEventRow) ?? null;
+  if (eventCache.size > EVENT_CACHE_MAX) eventCache.clear();
+  eventCache.set(slug, { at: Date.now(), value: row });
+  return row;
 }
 
 export function isEventAccessible(event: GuestEventRow): { ok: boolean; reason?: string } {
