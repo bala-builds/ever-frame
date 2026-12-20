@@ -49,6 +49,7 @@ def health():
     return {
         "ok": True,
         "model_version": provider.model_version,
+        "device": str(provider.device),
         "threshold": settings.match_threshold,
         "autopoll": settings.autopoll_enabled,
     }
