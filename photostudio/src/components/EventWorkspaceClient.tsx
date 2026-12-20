@@ -307,8 +307,31 @@ export function EventWorkspaceClient({
     });
     await Promise.all(workers);
     await loadPhotos();
+    // Thumbnailing happens after the upload request returns, so poll briefly
+    // until every photo has settled instead of leaving "importing" on screen.
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const stillProcessing = await photosAreProcessing(event.id);
+      if (!stillProcessing) break;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await loadPhotos();
+    }
+
+    // Photos only become searchable once they have embeddings, and the browser
+    // computes those. Kick the face index once thumbnails have settled.
     if (event.allow_face_search) {
       void handleRunFaceIndex();
+    }
+  }
+
+  async function photosAreProcessing(eventId: string): Promise<boolean> {
+    try {
+      const res = await fetch(`/api/events/${eventId}/photos`);
+      if (!res.ok) return false;
+      const data = await res.json();
+      const list: { status: string }[] = data.photos ?? [];
+      return list.some((p) => p.status === "importing" || p.status === "pending");
+    } catch {
+      return false;
     }
   }
 
