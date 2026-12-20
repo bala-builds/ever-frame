@@ -311,13 +311,52 @@ export function EventWorkspaceClient({
 
   async function handleRunFaceIndex() {
     setIndexingFaces(true);
-    setFaceMsg("");
+    setFaceMsg("Loading the face model…");
+    let processed = 0;
+    let faces = 0;
+    let rejected = 0;
     try {
-      const res = await fetch(`/api/events/${event.id}/face-index`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Face indexing failed");
-      const s = data.stats ?? { processed: 0, indexed_faces: 0, failed: 0 };
-      setFaceMsg(`Indexed ${s.processed} photo(s), detected ${s.indexed_faces} face(s), ${s.failed} failed.`);
+      // Embeddings are computed in this tab; the server only stores vectors.
+      const { loadFaceEngine, embedEventPhoto } = await import("@/lib/face-embed-client");
+      const engine = await loadFaceEngine();
+
+      for (let round = 0; round < 400; round++) {
+        const workRes = await fetch(`/api/events/${event.id}/face-index`);
+        const work = await workRes.json();
+        if (!workRes.ok) throw new Error(work.error || "Could not load the face-index work list");
+        const batch: { photo_id: string; url: string }[] = work.photos ?? [];
+        if (batch.length === 0) break;
+
+        const results: { photo_id: string; faces: { embedding: number[]; quality_score: number; bbox: unknown }[] }[] = [];
+        for (const item of batch) {
+          try {
+            const imgRes = await fetch(item.url);
+            if (!imgRes.ok) continue;
+            const blob = await imgRes.blob();
+            const detected = await embedEventPhoto(engine, blob);
+            results.push({ photo_id: item.photo_id, faces: detected });
+          } catch {
+            // Skip a photo that will not decode; it stays queued for a retry.
+          }
+          processed += 1;
+          if (processed % 5 === 0) setFaceMsg(`Indexed ${processed} photo(s), ${faces} face(s) so far…`);
+        }
+
+        if (results.length === 0) break;
+        const postRes = await fetch(`/api/events/${event.id}/face-index`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_version: work.model_version, results }),
+        });
+        const posted = await postRes.json();
+        if (!postRes.ok) throw new Error(posted.error || "Face indexing failed");
+        faces += posted.indexed_faces ?? 0;
+        rejected += (posted.rejected ?? []).length;
+      }
+
+      setFaceMsg(
+        `Indexed ${processed} photo(s), stored ${faces} face(s)${rejected > 0 ? `, ${rejected} skipped` : ""}.`,
+      );
       await loadPhotos();
     } catch (err) {
       setFaceMsg(err instanceof Error ? err.message : "Face indexing failed");
