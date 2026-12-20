@@ -1,0 +1,14 @@
+# Everframe Face Search Worker (Phase 4)
+# Runs MTCNN face detection + InceptionResnetV1 512-d embeddings (replaceable provider).
+# NOTE: Verify model-weight/dataset commercial licensing before public production launch.
+
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+pillow>=10.0.0,<11.0.0
+numpy>=1.26.0,<2.0.0
+boto3>=1.35.0
+requests>=2.32.0
+torch>=2.2.0
+torchvision>=0.17.0
+facenet-pytorch==2.6.0

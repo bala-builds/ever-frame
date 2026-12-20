@@ -1,0 +1,685 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Flag,
+  Grid,
+  Loader2,
+  Lock,
+  ScanFace,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+
+interface GuestEventInfo {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  event_date: string;
+  studio_name: string;
+  access_mode: "unlisted" | "private_code";
+  allow_browse: boolean;
+  allow_face_search: boolean;
+  allow_downloads: boolean;
+  watermark_previews: boolean;
+  cover_url: string | null;
+}
+
+interface GuestPhoto {
+  id: string;
+  width: number | null;
+  height: number | null;
+  thumb_url: string | null;
+  preview_url: string | null;
+}
+
+export function GuestEventClient({
+  event,
+  initiallyUnlocked,
+}: {
+  event: GuestEventInfo;
+  initiallyUnlocked: boolean;
+}) {
+  const [unlocked, setUnlocked] = useState(initiallyUnlocked);
+  const [code, setCode] = useState("");
+  const [unlockError, setUnlockError] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+
+  const [view, setView] = useState<"home" | "gallery" | "selfie">("home");
+  const [photos, setPhotos] = useState<GuestPhoto[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [lightboxList, setLightboxList] = useState<GuestPhoto[]>([]);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingAll, setDownloadingAll] = useState(false);
+
+  const [reportMsg, setReportMsg] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [selfieStatus, setSelfieStatus] = useState("");
+  const [selfieMatches, setSelfieMatches] = useState<GuestPhoto[]>([]);
+  const [selfieLoading, setSelfieLoading] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState("");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    setUnlocking(true);
+    setUnlockError("");
+    try {
+      const res = await fetch(`/api/guest/${event.slug}/access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ access_code: code }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Incorrect code");
+      setUnlocked(true);
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : "Could not unlock event");
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  async function fetchPhotos(cursor?: string) {
+    setLoadingPhotos(true);
+    try {
+      const url = `/api/guest/${event.slug}/photos${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (res.ok) {
+        setPhotos((prev) => (cursor ? [...prev, ...(data.photos ?? [])] : (data.photos ?? [])));
+        setNextCursor(data.next_cursor ?? null);
+      }
+    } finally {
+      setLoadingPhotos(false);
+    }
+  }
+
+  function openGallery() {
+    setView("gallery");
+    if (photos.length === 0) fetchPhotos();
+  }
+
+  // Soft polling for newly arrived Drive/direct photos while browsing gallery
+  useEffect(() => {
+    if (view !== "gallery" || !unlocked || !event.allow_browse) return;
+    const timer = setInterval(() => {
+      fetch(`/api/guest/${event.slug}/photos?limit=24`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data?.photos) return;
+          setPhotos((prev) => {
+            const seen = new Set(prev.map((p) => p.id));
+            const incoming = (data.photos as GuestPhoto[]).filter((p) => !seen.has(p.id));
+            return incoming.length > 0 ? [...incoming, ...prev] : prev;
+          });
+        })
+        .catch(() => undefined);
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [view, unlocked, event.allow_browse, event.slug]);
+
+  async function handleDownload(photoId: string) {
+    setDownloadingId(photoId);
+    try {
+      const res = await fetch(`/api/guest/${event.slug}/photos/${photoId}/download`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok && data.download_url) {
+        window.open(data.download_url, "_blank", "noopener,noreferrer");
+      }
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
+  async function handleDownloadAllMatches() {
+    if (selfieMatches.length === 0 || downloadingAll) return;
+    setDownloadingAll(true);
+    try {
+      const batch = selfieMatches.slice(0, 25);
+      for (const photo of batch) {
+        const res = await fetch(`/api/guest/${event.slug}/photos/${photo.id}/download`, {
+          method: "POST",
+        });
+        const data = await res.json();
+        if (res.ok && data.download_url) {
+          const link = document.createElement("a");
+          link.href = data.download_url;
+          link.rel = "noopener noreferrer";
+          link.target = "_blank";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          await new Promise((r) => setTimeout(r, 450));
+        }
+      }
+      if (selfieMatches.length > 25) {
+        setSelfieStatus("Started downloading first 25 matches (browser batch limit). Tap individual photos for the rest.");
+      }
+    } finally {
+      setDownloadingAll(false);
+    }
+  }
+
+  async function handleReport(photoId: string) {
+    setReportMsg("");
+    const res = await fetch(`/api/guest/${event.slug}/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photo_id: photoId, request_type: "removal_request" }),
+    });
+    if (res.ok) setReportMsg("Removal request sent to the photographer.");
+  }
+
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCameraActive(false);
+  }
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, []);
+
+  // Attach MediaStream only after <video> mounts when cameraActive flips true
+  useEffect(() => {
+    if (!cameraActive || !videoRef.current || !streamRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => {
+      setCameraError("Browser blocked live video preview. Click Upload selfie instead.");
+    });
+  }, [cameraActive]);
+
+  async function startCamera() {
+    setCameraError("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Camera API requires HTTPS or http://localhost. Please open this page on localhost or upload a selfie photo below.",
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+    } catch {
+      setCameraError("Camera access was denied or unavailable. You can upload a selfie photo below instead.");
+    }
+  }
+
+  async function submitSelfieFile(file: File) {
+    if (!consent) {
+      setSelfieStatus("Please check the consent box first.");
+      return;
+    }
+    setSelfieLoading(true);
+    setSelfieStatus("");
+    setSelfieMatches([]);
+    try {
+      const fd = new FormData();
+      fd.append("consent", "true");
+      fd.append("selfie", file);
+      const res = await fetch(`/api/guest/${event.slug}/search`, {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      setSelfieStatus(data.message || data.error || "Unable to complete search.");
+      if (Array.isArray(data.matches) && data.matches.length > 0) {
+        setSelfieMatches(data.matches);
+      }
+    } finally {
+      setSelfieLoading(false);
+    }
+  }
+
+  async function captureAndSearch() {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth) {
+      setCameraError("Camera is still warming up—wait a second and try again.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      stopCamera();
+      await submitSelfieFile(new File([blob], "selfie.jpg", { type: "image/jpeg" }));
+    }, "image/jpeg", 0.92);
+  }
+
+  // Locked private event screen
+  if (!unlocked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#faf9f7] px-4 py-12">
+        <div className="w-full max-w-sm rounded-3xl border border-[#e6e2da] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#161614] text-white">
+            <Lock className="h-5 w-5" />
+          </div>
+          <p className="mt-4 text-xs font-medium uppercase tracking-widest text-[#5c5b55]">
+            {event.studio_name || "Everframe"}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{event.title}</h1>
+          <p className="mt-2 text-sm text-[#5c5b55]">Enter the event access code to continue.</p>
+
+          {unlockError && (
+            <div className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {unlockError}
+            </div>
+          )}
+
+          <form onSubmit={handleUnlock} className="mt-5 space-y-3">
+            <input
+              type="password"
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="Access code"
+              className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-4 py-3 text-center text-sm tracking-widest outline-none focus:border-[#161614]"
+            />
+            <button
+              type="submit"
+              disabled={unlocking}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#161614] px-4 py-3 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-60"
+            >
+              {unlocking && <Loader2 className="h-4 w-4 animate-spin" />}
+              Unlock gallery
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#faf9f7] text-[#161614]">
+      {/* Header / Cover Hero */}
+      {view === "home" ? (
+        <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-between px-5 py-8">
+          <div>
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.2em] text-[#5c5b55]">
+              {event.studio_name || "Everframe"}
+            </p>
+            {event.cover_url && (
+              <div className="mt-5 aspect-[4/3] overflow-hidden rounded-3xl border border-[#e6e2da] bg-[#f3f1ec] shadow-sm">
+                <img src={event.cover_url} alt={event.title} className="h-full w-full object-cover" />
+              </div>
+            )}
+            <div className="mt-6 text-center">
+              <h1 className="text-3xl font-semibold tracking-tight">{event.title}</h1>
+              <p className="mt-1.5 text-sm text-[#5c5b55]">{event.event_date}</p>
+              {event.description && (
+                <p className="mt-3 text-sm leading-relaxed text-[#5c5b55]">{event.description}</p>
+              )}
+            </div>
+
+            <div className="mt-8 space-y-3">
+              {event.allow_face_search && (
+                <button
+                  type="button"
+                  onClick={() => setView("selfie")}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#161614] px-5 py-4 text-base font-medium text-white shadow-sm hover:bg-[#2d2d2a]"
+                >
+                  <ScanFace className="h-5 w-5" />
+                  Find my photos
+                </button>
+              )}
+
+              {event.allow_browse && (
+                <button
+                  type="button"
+                  onClick={openGallery}
+                  className={`flex w-full items-center justify-center gap-2.5 rounded-2xl px-5 py-4 text-base font-medium ${
+                    event.allow_face_search
+                      ? "border border-[#e6e2da] bg-white text-[#161614] hover:bg-[#f3f1ec]"
+                      : "bg-[#161614] text-white hover:bg-[#2d2d2a]"
+                  }`}
+                >
+                  <Grid className="h-5 w-5" />
+                  View all photos
+                </button>
+              )}
+
+              {!event.allow_browse && !event.allow_face_search && (
+                <div className="rounded-2xl border border-[#e6e2da] bg-white p-5 text-center text-sm text-[#5c5b55]">
+                  This event gallery is not yet open for browsing. Please check back shortly.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <p className="mt-10 text-center text-[11px] text-[#8f8c83]">
+            Powered by Everframe · No app installation required
+          </p>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setView("home");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2da] bg-white px-3 py-2 text-xs font-medium hover:bg-[#f3f1ec]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {event.title}
+            </button>
+            {view === "gallery" && event.allow_face_search && (
+              <button
+                type="button"
+                onClick={() => setView("selfie")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#161614] px-3.5 py-2 text-xs font-medium text-white"
+              >
+                <ScanFace className="h-4 w-4" />
+                Find my photos
+              </button>
+            )}
+          </div>
+
+          {view === "gallery" && (
+            <div className="space-y-6">
+              {photos.length === 0 && !loadingPhotos ? (
+                <div className="rounded-2xl border border-[#e6e2da] bg-white py-20 text-center text-sm text-[#5c5b55]">
+                  No photos published yet. Refresh shortly as new images arrive.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                  {photos.map((photo, idx) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() => {
+                        setReportMsg("");
+                        setLightboxList(photos);
+                        setLightboxIdx(idx);
+                      }}
+                      className="aspect-[4/3] overflow-hidden rounded-xl border border-[#e6e2da] bg-[#f3f1ec] focus:outline-none focus:ring-2 focus:ring-[#161614]"
+                    >
+                      {photo.thumb_url && (
+                        <img
+                          src={photo.thumb_url}
+                          alt="Event photo"
+                          loading="lazy"
+                          className="h-full w-full object-cover transition hover:scale-[1.03]"
+                        />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {loadingPhotos && (
+                <div className="flex items-center justify-center py-8 text-sm text-[#5c5b55]">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading photos…
+                </div>
+              )}
+
+              {nextCursor && !loadingPhotos && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => fetchPhotos(nextCursor)}
+                    className="rounded-xl border border-[#e6e2da] bg-white px-5 py-2.5 text-sm font-medium hover:bg-[#f3f1ec]"
+                  >
+                    Load more photos
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {view === "selfie" && (
+            <div className="mx-auto max-w-md space-y-5 rounded-3xl border border-[#e6e2da] bg-white p-6 sm:p-8">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#5c5b55]">
+                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                Consent-based · Event-only · Temporary search
+              </div>
+              <h2 className="text-xl font-semibold tracking-tight">Find your photos</h2>
+              <p className="text-sm leading-relaxed text-[#5c5b55]">
+                Take a quick selfie to search for likely matches inside <strong>{event.title}</strong> only.
+                Your selfie is not saved permanently, not used to identify anyone else, and excluded from analytics and model training.
+              </p>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#faf9f7] p-3.5 text-xs text-[#5c5b55]">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#161614]"
+                />
+                <span>
+                  I consent to using my selfie strictly for a temporary search in this event only.
+                </span>
+              </label>
+
+              {cameraError && (
+                <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {cameraError}
+                </div>
+              )}
+
+              {cameraActive ? (
+                <div className="space-y-3">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="aspect-square w-full scale-x-[-1] rounded-2xl bg-black object-cover"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="rounded-xl border border-[#e6e2da] px-4 py-3 text-sm font-medium hover:bg-[#f3f1ec]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selfieLoading || !consent}
+                      onClick={captureAndSearch}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#161614] px-4 py-3 text-sm font-medium text-white disabled:opacity-50"
+                    >
+                      <Camera className="h-4 w-4" />
+                      Capture & search
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#161614] px-4 py-3 text-sm font-medium text-white hover:bg-[#2d2d2a]"
+                  >
+                    <Camera className="h-4 w-4" />
+                    Open front camera
+                  </button>
+                  <label className="flex w-full cursor-pointer items-center justify-center rounded-xl border border-[#e6e2da] px-4 py-3 text-sm font-medium hover:bg-[#f3f1ec]">
+                    Upload selfie instead
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="user"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) submitSelfieFile(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+
+              {selfieLoading && (
+                <div className="flex items-center justify-center gap-2 text-xs text-[#5c5b55]">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Processing temporary selfie…
+                </div>
+              )}
+
+              {selfieStatus && (
+                <div className="rounded-xl border border-[#e6e2da] bg-[#faf9f7] p-3.5 text-xs leading-relaxed text-[#5c5b55]">
+                  {selfieStatus}
+                </div>
+              )}
+
+              {selfieMatches.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#161614]">
+                      Likely matches ({selfieMatches.length})
+                    </p>
+                    {event.allow_downloads && selfieMatches.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={downloadingAll}
+                        onClick={handleDownloadAllMatches}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#161614] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-50"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {downloadingAll ? "Downloading…" : "Download all"}
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {selfieMatches.map((photo, idx) => (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => {
+                          setReportMsg("");
+                          setLightboxList(selfieMatches);
+                          setLightboxIdx(idx);
+                        }}
+                        className="aspect-[4/3] overflow-hidden rounded-xl border border-[#e6e2da] bg-[#f3f1ec] focus:outline-none focus:ring-2 focus:ring-[#161614]"
+                      >
+                        {photo.thumb_url && (
+                          <img
+                            src={photo.thumb_url}
+                            alt="Matched event photo"
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {event.allow_browse && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopCamera();
+                    openGallery();
+                  }}
+                  className="w-full text-center text-xs font-medium text-[#5c5b55] hover:text-[#161614]"
+                >
+                  Decline & browse all photos instead
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Lightbox */}
+      {lightboxIdx !== null && lightboxList[lightboxIdx] && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white">
+          <div className="flex items-center justify-between px-4 py-3">
+            <span className="text-xs text-white/70">
+              {lightboxIdx + 1} / {lightboxList.length}
+            </span>
+            <div className="flex items-center gap-2">
+              {event.allow_downloads && (
+                <button
+                  type="button"
+                  disabled={downloadingId === lightboxList[lightboxIdx].id}
+                  onClick={() => handleDownload(lightboxList[lightboxIdx].id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium hover:bg-white/25"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleReport(lightboxList[lightboxIdx].id)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs hover:bg-white/20"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                Request removal
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Close preview"
+                className="rounded-lg bg-white/10 p-1.5 hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {reportMsg && (
+            <div className="bg-emerald-900/70 px-4 py-2 text-center text-xs text-emerald-100">
+              {reportMsg}
+            </div>
+          )}
+
+          <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4">
+            <button
+              type="button"
+              disabled={lightboxIdx === 0}
+              onClick={() => setLightboxIdx((i) => (i !== null && i > 0 ? i - 1 : i))}
+              aria-label="Previous photo"
+              className="absolute left-3 rounded-full bg-white/10 p-2.5 hover:bg-white/20 disabled:opacity-30"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
+            <img
+              src={lightboxList[lightboxIdx].preview_url || lightboxList[lightboxIdx].thumb_url || ""}
+              alt="Event photo preview"
+              className="max-h-full max-w-full rounded-lg object-contain"
+            />
+
+            <button
+              type="button"
+              disabled={lightboxIdx >= lightboxList.length - 1}
+              onClick={() =>
+                setLightboxIdx((i) => (i !== null && i < lightboxList.length - 1 ? i + 1 : i))
+              }
+              aria-label="Next photo"
+              className="absolute right-3 rounded-full bg-white/10 p-2.5 hover:bg-white/20 disabled:opacity-30"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

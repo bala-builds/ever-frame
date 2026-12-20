@@ -1,0 +1,15 @@
+.env
+.env.local
+.env.*.local
+everframe-google.json
+*-google.json
+node_modules/
+.next/
+.vercel/
+dist/
+out/
+.DS_Store
+*.log
+face-worker/.venv/
+__pycache__/
+*.pyc

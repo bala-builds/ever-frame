@@ -1,0 +1,22 @@
+{
+  "functions": {
+    "src/app/api/events/[id]/uploads/complete/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/events/[id]/drive/sync/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/drive/callback/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/integrations/google-drive/webhook/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/integrations/google-drive/reconcile/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/guest/[slug]/search/route.ts": {
+      "maxDuration": 60
+    }
+  }
+}
