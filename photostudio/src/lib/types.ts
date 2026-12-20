@@ -23,6 +23,7 @@ export interface Profile {
   status: ProfileStatus;
   event_quota: number;
   storage_quota_bytes: number;
+  storage_used_bytes: number;
   created_at: string;
   updated_at: string;
 }

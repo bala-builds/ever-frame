@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { getServerEnv, isFaceWorkerConfigured, isR2Configured } from "@/lib/env";
+import { getServerEnv, isR2Configured } from "@/lib/env";
 import { createServiceSupabase } from "@/lib/supabase/server";
+
 import { createPresignedGetUrl } from "@/lib/r2";
 import {
+  getEventIndexCounts,
   getGuestEventBySlug,
   getOrCreateAnalyticsSession,
   hasGuestSession,
@@ -10,6 +12,17 @@ import {
   logAnalyticsEvent,
 } from "@/lib/guest-auth";
 
+const EMBEDDING_MODEL_VERSION = "arcface-mbf-w600k-v1";
+const EMBEDDING_DIM = 512;
+
+/**
+ * Selfie search.
+ *
+ * The selfie never reaches this route: the guest page runs SCRFD + ArcFace in
+ * the browser (see lib/face-embed-client.ts) and posts only the resulting
+ * 512-d vector. Nothing here decodes an image, so there is no worker, no
+ * Python and no GPU in the request path.
+ */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
@@ -27,90 +40,65 @@ export async function POST(
     return NextResponse.json({ error: "Selfie search is disabled for this event" }, { status: 403 });
   }
 
-  const formData = await request.formData().catch(() => null);
-  const consent = formData?.get("consent") === "true";
-  const selfie = formData?.get("selfie");
+  const body = (await request.json().catch(() => null)) as
+    | { consent?: boolean; embedding?: unknown; model_version?: string }
+    | null;
 
-  if (!consent) {
+  if (!body || body.consent !== true) {
     return NextResponse.json(
       { error: "Explicit consent is required before running a temporary selfie search." },
       { status: 400 },
     );
   }
-  if (!selfie || !(selfie instanceof File) || selfie.size === 0) {
-    return NextResponse.json({ error: "Please capture or select a clear selfie." }, { status: 400 });
-  }
-  if (selfie.size > 12 * 1024 * 1024) {
-    return NextResponse.json({ error: "Selfie image exceeds 12 MB limit." }, { status: 400 });
+
+  const embedding = body.embedding;
+  if (!Array.isArray(embedding) || embedding.length !== EMBEDDING_DIM) {
+    return NextResponse.json(
+      { status: "invalid_selfie", message: "Could not read a face from that selfie. Please try again.", matches: [] },
+      { status: 400 },
+    );
   }
 
-  if (!isFaceWorkerConfigured()) {
+  // Reject anything that is not a usable unit vector: a malformed or truncated
+  // embedding would silently match nothing (or everything).
+  let norm = 0;
+  for (const value of embedding) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return NextResponse.json(
+        { status: "invalid_selfie", message: "Could not read a face from that selfie. Please try again.", matches: [] },
+        { status: 400 },
+      );
+    }
+    norm += value * value;
+  }
+  norm = Math.sqrt(norm);
+  if (Math.abs(norm - 1) > 0.05) {
+    return NextResponse.json(
+      { status: "invalid_selfie", message: "Could not read a face from that selfie. Please try again.", matches: [] },
+      { status: 400 },
+    );
+  }
+
+  // Only one embedding space may be searched: vectors from different models are
+  // not comparable, so a stale model_version is refused rather than mis-scored.
+  const modelVersion = body.model_version ?? EMBEDDING_MODEL_VERSION;
+  if (modelVersion !== EMBEDDING_MODEL_VERSION) {
     return NextResponse.json(
       {
-        status: "inference_not_configured",
-        message:
-          "Consent verified and your selfie was discarded immediately. The face-search worker is not running yet.",
+        status: "client_outdated",
+        message: "This page is out of date. Please reload and try the selfie search again.",
         matches: [],
       },
-      { status: 503 },
+      { status: 409 },
     );
   }
 
   const env = getServerEnv();
   const service = createServiceSupabase();
 
-  // Check indexing state so guests know if photos are still being indexed
-  const [{ count: totalVisible }, { count: searchableCount }] = await Promise.all([
-    service
-      .from("photos")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", event.id)
-      .in("status", ["visible", "indexing", "searchable"]),
-    service
-      .from("photos")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", event.id)
-      .eq("status", "searchable"),
-  ]);
-
-  const workerForm = new FormData();
-  workerForm.append("selfie", selfie, selfie.name || "selfie.jpg");
-
-  let workerRes: Response;
-  try {
-    workerRes = await fetch(`${env.faceWorkerUrl.replace(/\/$/, "")}/embed-selfie`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.faceWorkerSecret}` },
-      body: workerForm,
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    return NextResponse.json(
-      {
-        status: "worker_unavailable",
-        message: "Face-search service is starting or offline. Your selfie was discarded.",
-        matches: [],
-      },
-      { status: 503 },
-    );
-  }
-
-  const workerData = await workerRes.json().catch(() => ({}));
-  if (!workerRes.ok) {
-    const detailMsg =
-      typeof workerData?.detail === "object"
-        ? workerData.detail.message
-        : workerData?.detail || "Could not process selfie. Please retake in good lighting.";
-    return NextResponse.json(
-      { status: "invalid_selfie", message: detailMsg, matches: [] },
-      { status: workerRes.status === 422 ? 422 : 400 },
-    );
-  }
-
-  const embedding: number[] = workerData.embedding;
-  if (!Array.isArray(embedding) || embedding.length !== 512) {
-    return NextResponse.json({ error: "Invalid embedding response" }, { status: 500 });
-  }
+  // Indexing state for the guest message. Cached per event (60s): two exact
+  // counts on every search was a full scan of the event's photos each time.
+  const { totalVisible, searchableCount } = await getEventIndexCounts(event);
 
   // Read live-tunable threshold from platform_settings, falling back to env default
   let activeThreshold = env.faceMatchThreshold;
@@ -134,6 +122,7 @@ export async function POST(
     p_query: vectorLiteral,
     p_threshold: activeThreshold,
     p_limit: 100,
+    p_model_version: modelVersion,
   });
 
   if (rpcErr) {

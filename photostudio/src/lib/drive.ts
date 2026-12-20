@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getServerEnv, isFaceWorkerConfigured, isR2Configured } from "@/lib/env";
+import { getServerEnv, isR2Configured } from "@/lib/env";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import {
   decryptSecret,
@@ -671,18 +671,9 @@ export async function syncEventDrive(
       })
       .eq("event_id", eventId);
 
-    // Nudge cloud face-worker immediately so newly synced Drive photos index fast even with autopoll off
-    if (event.allow_face_search && summary.imported > 0 && isFaceWorkerConfigured()) {
-      const env = getServerEnv();
-      fetch(
-        `${env.faceWorkerUrl.replace(/\/$/, "")}/index/run?event_id=${encodeURIComponent(eventId)}&limit=30`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${env.faceWorkerSecret}` },
-          signal: AbortSignal.timeout(5000),
-        },
-      ).catch(() => undefined);
-    }
+    // Newly synced Drive photos already have face_index jobs queued; the studio
+    // tab picks them up through GET /api/events/[id]/face-index and posts the
+    // embeddings it computes. No worker to nudge.
 
     return summary;
   } catch (err) {

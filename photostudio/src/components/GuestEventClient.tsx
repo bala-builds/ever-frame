@@ -228,15 +228,35 @@ export function GuestEventClient({
       return;
     }
     setSelfieLoading(true);
-    setSelfieStatus("");
+    setSelfieStatus("Reading your selfie on this device…");
     setSelfieMatches([]);
     try {
-      const fd = new FormData();
-      fd.append("consent", "true");
-      fd.append("selfie", file);
+      // The selfie is embedded here, in the browser. Only the 512 numbers leave
+      // the phone; the photo itself is never uploaded.
+      const { loadFaceEngine, embedSelfie, FaceQueryError, EMBEDDING_MODEL_VERSION } = await import(
+        "@/lib/face-embed-client"
+      );
+      let embedding: number[];
+      try {
+        const engine = await loadFaceEngine();
+        const face = await embedSelfie(engine, file);
+        embedding = face.embedding;
+      } catch (err) {
+        if (err instanceof FaceQueryError) {
+          setSelfieStatus(err.message);
+          return;
+        }
+        throw err;
+      }
+      setSelfieStatus("Searching this event…");
       const res = await fetch(`/api/guest/${event.slug}/search`, {
         method: "POST",
-        body: fd,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          consent: true,
+          embedding,
+          model_version: EMBEDDING_MODEL_VERSION,
+        }),
       });
       const data = await res.json();
       setSelfieStatus(data.message || data.error || "Unable to complete search.");
