@@ -43,15 +43,11 @@ export function getServerEnv() {
     googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
     googleRedirectUri: process.env.GOOGLE_REDIRECT_URI ?? "",
     googlePickerApiKey: process.env.GOOGLE_PICKER_API_KEY ?? "",
-    faceWorkerUrl: process.env.FACE_WORKER_URL ?? "",
-    faceWorkerSecret: process.env.FACE_WORKER_SECRET ?? "",
-    faceMatchThreshold: Number(process.env.FACE_MATCH_THRESHOLD ?? "0.55"),
+    // Face embeddings run in the browser (see lib/face-embed-client.ts);
+    // there is no worker URL or worker secret any more.
+    faceMatchThreshold: Number(process.env.FACE_MATCH_THRESHOLD ?? "0.40"),
+    faceEmbeddingModelVersion: process.env.FACE_EMBEDDING_MODEL_VERSION ?? "arcface-mbf-w600k-v1",
   };
-}
-
-export function isFaceWorkerConfigured(): boolean {
-  const env = getServerEnv();
-  return Boolean(env.faceWorkerUrl && env.faceWorkerSecret);
 }
 
 export function isR2Configured(): boolean {
