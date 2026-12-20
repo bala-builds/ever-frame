@@ -79,14 +79,16 @@ def index_pending_jobs(event_id: Optional[str] = None, limit: int = 20) -> Dict[
             stats["failed"] += 1
             continue
 
-        # Mark job running & photo indexing
-        requests.patch(
+        # Atomically claim job so multiple autoscaled containers never double-index the same photo
+        claim = requests.patch(
             f"{settings.supabase_url}/rest/v1/ingest_jobs",
-            headers=_sb_headers(),
-            params={"id": f"eq.{job_id}"},
+            headers=_sb_headers({"Prefer": "return=representation"}),
+            params={"id": f"eq.{job_id}", "state": "eq.queued"},
             json={"state": "running", "attempts": attempts},
             timeout=15,
         )
+        if not claim.ok or not claim.json():
+            continue
         requests.patch(
             f"{settings.supabase_url}/rest/v1/photos",
             headers=_sb_headers(),

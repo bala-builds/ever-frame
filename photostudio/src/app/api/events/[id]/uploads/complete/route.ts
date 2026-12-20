@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStudioApi } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
+import { getServerEnv, isFaceWorkerConfigured } from "@/lib/env";
 import { deleteR2Objects, getR2ObjectBuffer, putR2Object } from "@/lib/r2";
 import { detectImageMimeFromBytes } from "@/lib/security";
 import { processImageVariants } from "@/lib/images";
@@ -103,7 +104,7 @@ export async function POST(
 
     if (updateErr) throw updateErr;
 
-    // Queue asynchronous face indexing job (Phase 4 worker consumes this)
+    // Queue asynchronous face indexing job & nudge cloud worker immediately
     if (event.allow_face_search) {
       await service.from("ingest_jobs").upsert(
         {
@@ -117,6 +118,15 @@ export async function POST(
         },
         { onConflict: "idempotency_key" },
       );
+
+      if (isFaceWorkerConfigured()) {
+        const env = getServerEnv();
+        fetch(`${env.faceWorkerUrl.replace(/\/$/, "")}/index/run?event_id=${encodeURIComponent(id)}&limit=10`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${env.faceWorkerSecret}` },
+          signal: AbortSignal.timeout(5000),
+        }).catch(() => undefined);
+      }
     }
 
     return NextResponse.json({ photo: updated });
