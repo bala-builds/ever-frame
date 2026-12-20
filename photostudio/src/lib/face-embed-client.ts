@@ -11,8 +11,9 @@
  *   - the studio workspace, to embed uploaded event photos before they are
  *     written to face_embeddings
  *
- * Models live in /face/ (public/face/). They are ~16 MB total and are cached by
- * the browser after the first load.
+ * Models live in /face/ (public/face/): 2.5 MB detector + 13.6 MB embedder +
+ * 14.8 MB onnxruntime wasm, ~31 MB total. That is what a first-time guest
+ * downloads; the browser caches it after that.
  */
 
 export const EMBEDDING_MODEL_VERSION = "arcface-mbf-w600k-v1";
@@ -73,7 +74,7 @@ let enginePromise: Promise<FaceEngine> | null = null;
  *
  * Default is the copy shipped in photostudio/public/face/ (works locally and on
  * Vercel with no setup). Set NEXT_PUBLIC_FACE_MODEL_BASE to an R2 bucket or CDN
- * prefix — e.g. https://cdn.example.com/face/ — so the ~16 MB of weights are
+ * prefix — e.g. https://cdn.example.com/face/ — so the ~31 MB of assets are
  * downloaded from R2 instead of counting against the Vercel bandwidth quota.
  * The files must be CORS-readable from the app origin; see README.
  */
