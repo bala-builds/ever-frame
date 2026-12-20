@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getServerEnv, isR2Configured } from "@/lib/env";
 import { createServiceSupabase } from "@/lib/supabase/server";
+
 import { createPresignedGetUrl } from "@/lib/r2";
 import {
+  getEventIndexCounts,
   getGuestEventBySlug,
   getOrCreateAnalyticsSession,
   hasGuestSession,
@@ -94,19 +96,9 @@ export async function POST(
   const env = getServerEnv();
   const service = createServiceSupabase();
 
-  // Check indexing state so guests know if photos are still being indexed
-  const [{ count: totalVisible }, { count: searchableCount }] = await Promise.all([
-    service
-      .from("photos")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", event.id)
-      .in("status", ["visible", "indexing", "searchable"]),
-    service
-      .from("photos")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", event.id)
-      .eq("status", "searchable"),
-  ]);
+  // Indexing state for the guest message. Cached per event (60s): two exact
+  // counts on every search was a full scan of the event's photos each time.
+  const { totalVisible, searchableCount } = await getEventIndexCounts(event);
 
   // Read live-tunable threshold from platform_settings, falling back to env default
   let activeThreshold = env.faceMatchThreshold;
