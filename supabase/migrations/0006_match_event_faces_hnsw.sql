@@ -49,8 +49,18 @@ declare
   -- even when several faces belong to the same photo.
   v_candidates integer := greatest(coalesce(p_limit, 100) * 3, 300);
 begin
-  perform set_config('hnsw.iterative_scan', 'relaxed_order', true); -- pgvector >= 0.8
-  perform set_config('hnsw.ef_search', '200', true);
+  -- pgvector's hnsw.* parameters only exist in newer versions, and "hnsw" is a
+  -- reserved prefix, so setting one that the installed extension does not define
+  -- raises instead of being ignored. Guard both: on an older pgvector the scan
+  -- still runs, just with default search breadth.
+  begin
+    perform set_config('hnsw.iterative_scan', 'relaxed_order', true); -- pgvector >= 0.8
+  exception when others then null;
+  end;
+  begin
+    perform set_config('hnsw.ef_search', '200', true); -- pgvector >= 0.6
+  exception when others then null;
+  end;
   perform set_config('enable_seqscan', 'off', true);
   perform set_config('enable_bitmapscan', 'off', true);
   perform set_config('enable_sort', 'off', true);

@@ -59,10 +59,19 @@ create index if not exists idx_face_embeddings_hnsw_cosine
   on public.face_embeddings using hnsw (embedding vector_cosine_ops)
   with (m = 16, ef_construction = 64);
 
--- Match the grants Supabase gives public tables; RLS still has no policies for
--- this table, so anon/authenticated cannot read it (all access is service role).
+-- This is a new table, so it inherits none of the old table's security. Two
+-- things are required, and both matter:
+--   * RLS on, with no policies: every client role is denied, and all access goes
+--     through the server routes using the service key (0001 says the same for the
+--     original table);
+--   * no grants to anon/authenticated. Supabase's default privileges hand new
+--     public tables full DML to those roles, so a table with RLS off and those
+--     grants would let anyone holding the public anon key read, rewrite or wipe
+--     every event's face embeddings. Revoke explicitly rather than rely on the
+--     defaults.
+alter table public.face_embeddings enable row level security;
+revoke all on public.face_embeddings from anon, authenticated;
 grant all on public.face_embeddings to service_role;
-grant select, insert, update, delete on public.face_embeddings to authenticated, anon;
 
 analyze public.face_embeddings;
 
