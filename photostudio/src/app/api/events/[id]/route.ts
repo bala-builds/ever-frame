@@ -5,6 +5,7 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { hashAccessCode } from "@/lib/security";
 import { deleteR2Objects } from "@/lib/r2";
 import { isR2Configured } from "@/lib/env";
+import { invalidateGuestEvent } from "@/lib/guest-cache";
 
 const patchEventSchema = z.object({
   title: z.string().trim().min(2).max(120).optional(),
@@ -143,6 +144,10 @@ export async function PATCH(
     return NextResponse.json({ error: error?.message ?? "Failed to update event" }, { status: 500 });
   }
 
+  // Guests read the event row through a 30s cache; drop it so status, access
+  // code and feature-flag changes are visible immediately.
+  invalidateGuestEvent(updated.slug);
+
   const { access_code_hash, ...safeEvent } = updated;
   return NextResponse.json({ event: { ...safeEvent, has_access_code: Boolean(access_code_hash) } });
 }
@@ -189,6 +194,8 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  invalidateGuestEvent(existing.slug);
 
   return NextResponse.json({ deleted: true });
 }
