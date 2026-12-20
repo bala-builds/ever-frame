@@ -68,6 +68,21 @@ export type FaceEngine = {
 
 let enginePromise: Promise<FaceEngine> | null = null;
 
+/**
+ * Where the models and the ORT runtime are served from.
+ *
+ * Default is the copy shipped in photostudio/public/face/ (works locally and on
+ * Vercel with no setup). Set NEXT_PUBLIC_FACE_MODEL_BASE to an R2 bucket or CDN
+ * prefix — e.g. https://cdn.example.com/face/ — so the ~16 MB of weights are
+ * downloaded from R2 instead of counting against the Vercel bandwidth quota.
+ * The files must be CORS-readable from the app origin; see README.
+ */
+function modelBase(): string {
+  const raw = (process.env.NEXT_PUBLIC_FACE_MODEL_BASE ?? "").trim();
+  const base = raw || "/face/";
+  return base.endsWith("/") ? base : `${base}/`;
+}
+
 /** Load ORT + both models once per browser tab. */
 export function loadFaceEngine(): Promise<FaceEngine> {
   if (enginePromise) return enginePromise;
@@ -77,10 +92,11 @@ export function loadFaceEngine(): Promise<FaceEngine> {
     // next.config.ts opt in to threads where the host supports them.
     const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 1 : 1;
     ort.env.wasm.numThreads = Math.max(1, Math.min(4, cores));
-    ort.env.wasm.wasmPaths = "/face/";
+    const base = modelBase();
+    ort.env.wasm.wasmPaths = base;
     const [detector, embedder] = await Promise.all([
-      ort.InferenceSession.create("/face/det_500m.onnx", { executionProviders: ["wasm"] }),
-      ort.InferenceSession.create("/face/w600k_mbf.onnx", { executionProviders: ["wasm"] }),
+      ort.InferenceSession.create(`${base}det_500m.onnx`, { executionProviders: ["wasm"] }),
+      ort.InferenceSession.create(`${base}w600k_mbf.onnx`, { executionProviders: ["wasm"] }),
     ]);
     return { ort, detector, embedder };
   })();
