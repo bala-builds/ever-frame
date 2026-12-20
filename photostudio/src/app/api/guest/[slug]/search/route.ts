@@ -9,7 +9,7 @@ import {
   getOrCreateAnalyticsSession,
   hasGuestSession,
   isEventAccessible,
-  logAnalyticsEvent,
+  logAnalyticsEvents,
 } from "@/lib/guest-auth";
 
 const EMBEDDING_MODEL_VERSION = "arcface-mbf-w600k-v1";
@@ -217,18 +217,16 @@ export async function POST(
   });
 
   const { sessionId, source } = await getOrCreateAnalyticsSession(response);
-  await logAnalyticsEvent({
-    eventId: event.id,
-    sessionId,
-    eventType: "selfie_attempt",
-    source,
-  });
-  await logAnalyticsEvent({
-    eventId: event.id,
-    sessionId,
-    eventType: matches.length > 0 ? "selfie_complete" : "selfie_zero_match",
-    source,
-  });
+  // One insert for both rows instead of two round trips.
+  await logAnalyticsEvents([
+    { eventId: event.id, sessionId, eventType: "selfie_attempt", source },
+    {
+      eventId: event.id,
+      sessionId,
+      eventType: matches.length > 0 ? "selfie_complete" : "selfie_zero_match",
+      source,
+    },
+  ]);
 
   return response;
 }
