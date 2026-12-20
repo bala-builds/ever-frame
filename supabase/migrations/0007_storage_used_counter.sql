@@ -33,6 +33,10 @@ declare
   v_old_bytes bigint := 0;
   v_new_bytes bigint := 0;
 begin
+  -- The profile escalation guard (0010) refuses client updates to
+  -- storage_used_bytes. This trigger runs inside the uploader's own request, so
+  -- it raises a transaction-local flag that the guard accepts.
+  perform set_config('everframe.storage_sync', 'on', true);
   if tg_op in ('UPDATE', 'DELETE') and old.status <> 'removed' then
     v_old_bytes := coalesce(old.file_size_bytes, 0);
   end if;
