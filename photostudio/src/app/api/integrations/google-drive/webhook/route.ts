@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import { createServiceSupabase } from "@/lib/supabase/server";
-import { syncEventDrive } from "@/lib/drive";
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -11,6 +10,13 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+/**
+ * Google sends an empty POST and wants a fast 2xx. This used to await a full
+ * syncEventDrive (up to 30 downloads, three sharp passes and four uploads each)
+ * inside the 60s function, so Google retried into a second concurrent sync that
+ * advanced the same change token. It is a signal now: mark the connection due and
+ * let the reconcile pass do the work.
+ */
 export async function POST(request: Request) {
   const env = getServerEnv();
   const channelId = request.headers.get("x-goog-channel-id") ?? "";
@@ -43,10 +49,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ignored: true });
   }
 
-  try {
-    const summary = await syncEventDrive(conn.event_id, "delta");
-    return NextResponse.json({ ok: true, summary });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 202 });
+  const { error } = await service
+    .from("drive_connections")
+    .update({ next_reconcile_at: new Date().toISOString() })
+    .eq("event_id", conn.event_id);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  return NextResponse.json({ ok: true, queued: true, event_id: conn.event_id });
 }
