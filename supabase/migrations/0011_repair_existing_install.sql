@@ -144,5 +144,6 @@ $$;
 
 drop trigger if exists trg_photos_storage_used on public.photos;
 create trigger trg_photos_storage_used
-  after insert or update or delete on public.photos
+  after insert or delete or update of file_size_bytes, status, owner_id
+  on public.photos
   for each row execute function public.sync_profile_storage_used();

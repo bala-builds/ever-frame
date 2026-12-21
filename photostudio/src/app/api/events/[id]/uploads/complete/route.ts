@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStudioApi } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
@@ -46,26 +46,31 @@ export async function POST(
     return NextResponse.json({ error: "Photo or event not found" }, { status: 404 });
   }
 
-  // Claim the photo so a retried request cannot process it twice, then do the
-  // heavy work after the response is flushed. Decoding a 12 MP JPEG and writing
-  // three WebP derivatives took ~1.5 s inside the request; the client now gets
-  // its answer in ~200 ms and the photo appears when processing finishes.
+  // Claim only pending/failed rows so retries on an already-importing photo
+  // cannot start duplicate concurrent processing.
   const { data: claimed } = await service
     .from("photos")
     .update({ status: "importing" })
     .eq("id", photo.id)
-    .eq("status", photo.status)
+    .in("status", ["pending", "failed"])
     .select("id");
 
   if (!claimed || claimed.length === 0) {
-    return NextResponse.json({ photo, processing: true }, { status: 202 });
+    return NextResponse.json(
+      { photo, processing: photo.status === "importing" },
+      { status: photo.status === "importing" ? 202 : 200 },
+    );
   }
 
-  // Detach the work from the response. next/server's after() was measured to
-  // hold the response open on `next start`, so the promise is left running on
-  // its own; the client polls the photo list until the status settles.
-  void processUploadedPhoto({ service, event, photo, id }).catch((err) => {
-    console.error(`[uploads/complete] background processing failed for ${photo.id}`, err);
+  // Use Next.js after() so Vercel keeps the serverless invocation alive via
+  // waitUntil() until thumbnail generation completes (unlike a detached promise,
+  // which Vercel may freeze or terminate as soon as the 202 response flushes).
+  after(async () => {
+    try {
+      await processUploadedPhoto({ service, event, photo, id });
+    } catch (err) {
+      console.error(`[uploads/complete] background processing failed for ${photo.id}`, err);
+    }
   });
 
   return NextResponse.json({ photo: { ...photo, status: "importing" }, processing: true }, { status: 202 });
