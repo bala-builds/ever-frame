@@ -3,6 +3,7 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { createPresignedGetUrl } from "@/lib/r2";
 import { isR2Configured } from "@/lib/env";
 import {
+import { formatGuestCursor, parseGuestCursor } from "@/lib/guest-limits";
   getGuestEventBySlug,
   getOrCreateAnalyticsSession,
   hasGuestSession,
@@ -43,8 +44,15 @@ export async function GET(
     .order("created_at", { ascending: false })
     .limit(limit + 1);
 
-  if (cursor) {
-    query = query.lt("created_at", cursor);
+  const parsedCursor = parseGuestCursor(cursor);
+  if (parsedCursor) {
+    // A bare timestamp cursor skipped every row that shared the last timestamp of
+    // the previous page. The cursor is now (created_at, id).
+    query = parsedCursor.id
+      ? query.or(
+          `created_at.lt.${parsedCursor.createdAt},and(created_at.eq.${parsedCursor.createdAt},id.lt.${parsedCursor.id})`,
+        )
+      : query.lt("created_at", parsedCursor.createdAt);
   }
 
   const { data: rows, error } = await query;
@@ -76,7 +84,10 @@ export async function GET(
 
   const response = NextResponse.json({
     photos,
-    next_cursor: hasMore ? pageRows[pageRows.length - 1]?.created_at ?? null : null,
+    next_cursor:
+      hasMore && pageRows.length > 0
+        ? formatGuestCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
+        : null,
   });
 
   if (!cursor) {
