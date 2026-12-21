@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
       process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
     NEXT_PUBLIC_EVENT_BASE_URL:
       process.env.PUBLIC_EVENT_BASE_URL ?? process.env.NEXT_PUBLIC_EVENT_BASE_URL ?? "http://localhost:3000",
+    // Face models + ORT runtime. Empty means public/face/; an R2/CDN prefix keeps
+    // the ~31 MB of assets off the Vercel bandwidth bill.
+    NEXT_PUBLIC_FACE_MODEL_BASE: process.env.NEXT_PUBLIC_FACE_MODEL_BASE ?? "",
   },
   images: {
     unoptimized: true,

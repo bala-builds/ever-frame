@@ -68,6 +68,20 @@ export type FaceEngine = {
 
 let enginePromise: Promise<FaceEngine> | null = null;
 
+/**
+ * Where the models and the ORT runtime are served from.
+ *
+ * Default is the copy in photostudio/public/face/. Set NEXT_PUBLIC_FACE_MODEL_BASE
+ * to an R2 or CDN prefix (e.g. https://cdn.example.com/face/) so the ~31 MB of
+ * assets are downloaded from R2 instead of counting against Vercel bandwidth.
+ * The prefix must be CORS-readable from the app origin; see README.
+ */
+function modelBase(): string {
+  const raw = (process.env.NEXT_PUBLIC_FACE_MODEL_BASE ?? "").trim();
+  const base = raw || "/face/";
+  return base.endsWith("/") ? base : `${base}/`;
+}
+
 /** Load ORT + both models once per browser tab. */
 export function loadFaceEngine(): Promise<FaceEngine> {
   if (enginePromise) return enginePromise;
@@ -76,10 +90,11 @@ export function loadFaceEngine(): Promise<FaceEngine> {
     // Single-threaded SIMD: avoids silent SharedArrayBuffer warnings and keeps
     // R2 cross-origin images working without COEP: require-corp on HTML pages.
     ort.env.wasm.numThreads = 1;
-    ort.env.wasm.wasmPaths = "/face/";
+    const base = modelBase();
+    ort.env.wasm.wasmPaths = base;
     const [detector, embedder] = await Promise.all([
-      ort.InferenceSession.create("/face/det_500m.onnx", { executionProviders: ["wasm"] }),
-      ort.InferenceSession.create("/face/w600k_mbf.onnx", { executionProviders: ["wasm"] }),
+      ort.InferenceSession.create(`${base}det_500m.onnx`, { executionProviders: ["wasm"] }),
+      ort.InferenceSession.create(`${base}w600k_mbf.onnx`, { executionProviders: ["wasm"] }),
     ]);
     return { ort, detector, embedder };
   })();
