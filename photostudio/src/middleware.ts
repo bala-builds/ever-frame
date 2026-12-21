@@ -24,7 +24,13 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  // This used to be getUser(), which validates the token against the auth server on
+  // every matched request, RSC prefetches included: about 85ms per navigation before
+  // any page code ran. Every protected page already calls requireStudioPage(), which
+  // does the verified getUser() once per request, so this only has to keep the
+  // session cookie fresh. getSession() decodes locally and refreshes only when the
+  // token has actually expired.
+  await supabase.auth.getSession();
   return response;
 }
 
