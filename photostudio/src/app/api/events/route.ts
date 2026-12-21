@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireStudioApi } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { generateOpaqueToken, hashAccessCode } from "@/lib/security";
+import { byKey, metricValue, type EventMetrics } from "@/lib/metrics";
 
 const createEventSchema = z.object({
   title: z.string().trim().min(2).max(120),
@@ -38,36 +39,19 @@ export async function GET() {
   }
 
   const eventIds = (events ?? []).map((e) => e.id);
-  const photoCounts: Record<string, number> = {};
-  const visitCounts: Record<string, number> = {};
 
-  if (eventIds.length > 0) {
-    const [{ data: photos }, { data: visits }] = await Promise.all([
-      service
-        .from("photos")
-        .select("event_id")
-        .in("event_id", eventIds)
-        .neq("status", "removed"),
-      service
-        .from("analytics_events")
-        .select("event_id, event_type")
-        .in("event_id", eventIds)
-        .in("event_type", ["qr_visit", "page_view"]),
-    ]);
-
-    for (const p of photos ?? []) {
-      photoCounts[p.event_id] = (photoCounts[p.event_id] ?? 0) + 1;
-    }
-    for (const v of visits ?? []) {
-      visitCounts[v.event_id] = (visitCounts[v.event_id] ?? 0) + 1;
-    }
-  }
+  // Counted in Postgres (migration 0014). PostgREST returns at most 1,000 rows, so
+  // summing rows in JavaScript made every count here wrong past 1,000 photos.
+  const { data: metrics } = eventIds.length
+    ? await service.rpc("event_metrics", { p_event_ids: eventIds })
+    : { data: [] as EventMetrics[] };
+  const metricMap = byKey((metrics ?? []) as EventMetrics[], "event_id");
 
   const enriched = (events ?? []).map(({ access_code_hash, ...rest }) => ({
     ...rest,
     has_access_code: Boolean(access_code_hash),
-    photo_count: photoCounts[rest.id] ?? 0,
-    visit_count: visitCounts[rest.id] ?? 0,
+    photo_count: metricValue(metricMap, rest.id, "photo_count"),
+    visit_count: metricValue(metricMap, rest.id, "visits"),
   }));
 
   return NextResponse.json({ events: enriched });
