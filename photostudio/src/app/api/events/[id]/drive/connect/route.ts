@@ -4,6 +4,8 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { isDriveOAuthConfigured } from "@/lib/env";
 import { signOAuthState } from "@/lib/security";
 import { buildDriveAuthUrl } from "@/lib/drive";
+import { getPlatformFlags } from "@/lib/platform-settings";
+import { DRIVE_SYNC_DISABLED_MESSAGE } from "@/lib/platform-flags";
 
 export async function POST(
   _req: Request,
@@ -16,6 +18,13 @@ export async function POST(
       { error: "Google Drive OAuth credentials are not configured in .env" },
       { status: 503 },
     );
+  }
+
+  // Platform-wide kill switch, same as face search. Read before the OAuth redirect so a
+  // disabled platform never sends the photographer to Google and back for nothing.
+  const flags = await getPlatformFlags();
+  if (!flags.driveSyncEnabled) {
+    return NextResponse.json({ error: DRIVE_SYNC_DISABLED_MESSAGE }, { status: 403 });
   }
 
   const { id } = await params;
