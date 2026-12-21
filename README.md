@@ -22,9 +22,11 @@ Open **Supabase Dashboard → SQL Editor** and run in order:
 7. `supabase/migrations/0007_storage_used_counter.sql`
 8. `supabase/migrations/0008_face_threshold_arcface.sql`
 9. `supabase/migrations/0009_enforce_face_embeddings_rls.sql` *(safety check enforcing RLS on partitioned `face_embeddings`)*
+10. `supabase/migrations/0010_face_search_privileges_and_storage_guard.sql`
+11. `supabase/migrations/0011_repair_existing_install.sql` *(idempotent: also repairs a database that already ran the earlier files)*
 
 ### 2. Configure Cloudflare R2 CORS
-In **Cloudflare Dashboard → R2 → `everframe` → Settings → CORS Policy**, allow `GET`, `PUT`, `HEAD` from `http://localhost:3000` and `http://localhost:3001` with `AllowedHeaders: ["*"]` and `ExposeHeaders: ["ETag", "Content-Length", "Content-Type"]`.
+In **Cloudflare Dashboard → R2 → `everframe` → Settings → CORS Policy**, allow `GET`, `PUT`, `HEAD` from `http://localhost:3000` and `http://localhost:3001`, and from the deployed studio and admin origins (browser uploads fail with a CORS error until those are added), with `AllowedHeaders: ["*"]` and `ExposeHeaders: ["ETag", "Content-Length", "Content-Type"]`.
 
 ### 3. Install dependencies & run both apps
 ```bash
@@ -37,6 +39,19 @@ cd admin && npm install && npm run dev
 
 ### 4. First admin account
 Sign up once via `http://localhost:3000/signup` with `balabot0204@gmail.com` (the DB trigger automatically assigns `role = 'admin'`). Then sign in at `http://localhost:3001/login`. Enable MFA in Supabase Auth before production launch.
+
+### 5. Password reset
+Both the "Forgot password?" link and the admin console's "send reset" email land on
+`/reset-password` in the studio app, which calls `supabase.auth.updateUser`. The
+redirect target is built from `PUBLIC_EVENT_BASE_URL`, so that variable has to be the
+public origin before photographers can use reset links.
+
+### 6. Deployment checklist
+- `PUBLIC_EVENT_BASE_URL` and `ADMIN_BASE_URL` set to the deployed origins, not localhost.
+- `TOKEN_ENCRYPTION_KEY` set to 32 base64 bytes (Drive tokens, IP hashes, OAuth state).
+- `DRIVE_WEBHOOK_SECRET` set, and the same value given to whatever calls the reconcile route.
+- R2 CORS rule includes both deployed origins.
+- Migrations 0001 through 0011 applied in order.
 
 ## Phase 3 & 4 notes
 - **Google Drive auto-sync (Phase 3):** Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` to `.env` when ready to wire OAuth + `changes.watch`.
