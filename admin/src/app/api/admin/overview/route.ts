@@ -1,46 +1,37 @@
 import { NextResponse } from "next/server";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { requireAdminApi } from "@/lib/auth";
+import { num } from "@/lib/metrics";
 
 export async function GET() {
   const auth = await requireAdminApi();
   if (auth.errorResponse) return auth.errorResponse;
   const service = createServiceSupabase();
 
-  const [
-    { data: profiles },
-    { data: events },
-    { data: photos },
-    { data: jobs },
-    { data: analytics },
-    { count: openReports },
-  ] = await Promise.all([
-    service.from("profiles").select("id, role, status"),
-    service.from("events").select("id, status"),
-    service.from("photos").select("id, file_size_bytes, status").neq("status", "removed"),
-    service.from("ingest_jobs").select("id, state"),
-    service.from("analytics_events").select("event_type, session_id").limit(50000),
+  // One aggregate call (migration 0014). Selecting the rows and counting them in
+  // JavaScript reported exactly 1,000 photos and a wrong storage figure past that.
+  const [{ data: totals }, { count: openReports }] = await Promise.all([
+    service.rpc("platform_totals"),
     service.from("photo_removal_requests").select("id", { count: "exact", head: true }).eq("status", "open"),
   ]);
 
-  const storageBytes = (photos ?? []).reduce((s, p) => s + Number(p.file_size_bytes ?? 0), 0);
-  const analyticsList = analytics ?? [];
+  const t = ((totals ?? [])[0] ?? {}) as Record<string, unknown>;
 
   return NextResponse.json({
-    total_photographers: (profiles ?? []).filter((p) => p.role === "photographer").length,
-    active_photographers: (profiles ?? []).filter((p) => p.role === "photographer" && p.status === "active").length,
-    pending_photographers: (profiles ?? []).filter((p) => p.status === "pending").length,
-    total_events: (events ?? []).length,
-    live_events: (events ?? []).filter((e) => e.status === "published").length,
-    archived_events: (events ?? []).filter((e) => e.status === "archived").length,
-    total_photos: (photos ?? []).length,
-    storage_used_bytes: storageBytes,
-    failed_jobs: (jobs ?? []).filter((j) => j.state === "failed" || j.state === "dead_letter").length,
-    queued_jobs: (jobs ?? []).filter((j) => j.state === "queued" || j.state === "running").length,
-    qr_visits: analyticsList.filter((a) => a.event_type === "qr_visit").length,
-    estimated_unique_guests: new Set(analyticsList.map((a) => a.session_id)).size,
-    selfie_searches: analyticsList.filter((a) => a.event_type === "selfie_attempt").length,
-    downloads: analyticsList.filter((a) => a.event_type === "download_request").length,
+    total_photographers: num(t.total_photographers),
+    active_photographers: num(t.active_photographers),
+    pending_photographers: num(t.pending_photographers),
+    total_events: num(t.total_events),
+    live_events: num(t.live_events),
+    archived_events: num(t.archived_events),
+    total_photos: num(t.total_photos),
+    storage_used_bytes: num(t.storage_used_bytes),
+    failed_jobs: num(t.failed_jobs),
+    queued_jobs: num(t.queued_jobs),
+    qr_visits: num(t.qr_visits),
+    estimated_unique_guests: num(t.unique_guests),
+    selfie_searches: num(t.selfie_searches),
+    downloads: num(t.downloads),
     open_reports: openReports ?? 0,
   });
 }
