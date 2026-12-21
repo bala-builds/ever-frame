@@ -15,7 +15,7 @@ const patchEventSchema = z.object({
   studio_name: z.string().trim().max(120).optional(),
   status: z.enum(["draft", "published", "unpublished", "archived"]).optional(),
   access_mode: z.enum(["unlisted", "private_code"]).optional(),
-  access_code: z.string().trim().min(4).max(32).optional(),
+  access_code: z.string().trim().min(6).max(32).optional(),
   allow_browse: z.boolean().optional(),
   allow_face_search: z.boolean().optional(),
   allow_downloads: z.boolean().optional(),
