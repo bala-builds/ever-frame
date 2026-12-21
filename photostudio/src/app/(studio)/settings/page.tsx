@@ -142,6 +142,86 @@ export default function StudioSettingsPage() {
           </button>
         </div>
       </form>
+
+      <PasswordCard />
     </div>
+  );
+}
+
+function PasswordCard() {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+
+  async function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg("");
+    setError("");
+    if (password.length < 8) {
+      setError("Use at least 8 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("The two passwords do not match.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: updateErr } = await supabase.auth.updateUser({ password });
+      if (updateErr) throw updateErr;
+      setPassword("");
+      setConfirm("");
+      setMsg("Password updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the password.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handlePasswordChange}
+      className="space-y-4 rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-6"
+    >
+      <h2 className="text-sm font-semibold text-[#1a1d1b]">Password</h2>
+      <p className="text-xs text-[#5d6058]">
+        Set a new password any time. Reset emails also land on the same screen.
+      </p>
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-[#1a1d1b]">New password</label>
+        <input
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
+        />
+      </div>
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-[#1a1d1b]">Confirm new password</label>
+        <input
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
+        />
+      </div>
+      {error && <p className="text-xs font-medium text-rose-700">{error}</p>}
+      {msg && <p className="text-xs font-medium text-[#0e4332]">{msg}</p>}
+      <button
+        type="submit"
+        disabled={saving}
+        className="rounded-xl bg-[#0e4332] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#0a3326] disabled:opacity-50"
+      >
+        {saving ? "Updating…" : "Update password"}
+      </button>
+    </form>
   );
 }
