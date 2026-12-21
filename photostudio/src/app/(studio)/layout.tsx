@@ -10,8 +10,6 @@ export default async function StudioLayout({ children }: { children: React.React
         studioName={profile.studio_name || profile.display_name}
         email={profile.email}
         status={profile.status}
-        storageUsedBytes={Number(profile.storage_used_bytes ?? 0)}
-        storageQuotaBytes={Number(profile.storage_quota_bytes ?? 10737418240)}
       />
       <main className="flex-1 overflow-x-hidden px-4 pb-24 pt-5 sm:px-8 lg:py-8 lg:pb-10">
         {profile.status === "pending" && (

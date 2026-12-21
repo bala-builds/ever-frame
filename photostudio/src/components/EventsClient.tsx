@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
-  Database,
   ExternalLink,
   Image as ImageIcon,
   Plus,
@@ -12,7 +11,6 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { formatBytes } from "@/lib/types";
 
 interface EventListItem {
   id: string;
@@ -65,13 +63,9 @@ function EmptyGalleryIllustration() {
 export function EventsClient({
   initialEvents,
   eventBaseUrl,
-  storageUsedBytes = 0,
-  storageQuotaBytes = 10737418240,
 }: {
   initialEvents: EventListItem[];
   eventBaseUrl: string;
-  storageUsedBytes?: number;
-  storageQuotaBytes?: number;
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -85,10 +79,6 @@ export function EventsClient({
   const totalPhotos = initialEvents.reduce((sum, e) => sum + e.photo_count, 0);
   const totalVisits = initialEvents.reduce((sum, e) => sum + e.visit_count, 0);
   const liveCount = initialEvents.filter((e) => e.status === "published").length;
-  const storagePct = Math.min(
-    100,
-    Math.round((storageUsedBytes / Math.max(1, storageQuotaBytes)) * 100),
-  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -255,25 +245,6 @@ export function EventsClient({
             ))}
           </div>
         )}
-      </div>
-
-      {/* Mobile Storage bar (matching mockup bottom row) */}
-      <div className="border-t border-[#d7d2c4] pt-4 lg:hidden">
-        <div className="flex items-center justify-between text-xs text-[#5d6058]">
-          <span className="inline-flex items-center gap-2 font-medium">
-            <Database className="h-4 w-4" />
-            Storage
-          </span>
-          <span>
-            {formatBytes(storageUsedBytes)} / {formatBytes(storageQuotaBytes)} ({storagePct}%)
-          </span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6e1d4]">
-          <div
-            className="h-full rounded-full bg-[#0e4332]"
-            style={{ width: `${Math.max(storagePct, storageUsedBytes > 0 ? 2 : 0)}%` }}
-          />
-        </div>
       </div>
     </div>
   );

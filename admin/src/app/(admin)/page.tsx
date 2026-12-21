@@ -18,11 +18,11 @@ export default async function AdminOverviewPage() {
     { data: recentAudit },
     { count: openReports },
   ] = await Promise.all([
-    service.from("profiles").select("id, role, status"),
-    service.from("events").select("id, status"),
-    service.from("photos").select("id, file_size_bytes, status").neq("status", "removed"),
+    service.from("profiles").select("id, email, studio_name, display_name, role, status"),
+    service.from("events").select("id, title, owner_id, status"),
+    service.from("photos").select("id, owner_id, event_id, file_size_bytes, status").neq("status", "removed"),
     service.from("ingest_jobs").select("id, state"),
-    service.from("analytics_events").select("event_type, session_id").limit(50000),
+    service.from("analytics_events").select("event_id, event_type, session_id").limit(50000),
     service.from("audit_logs").select("id, actor_email, action, target_type, created_at").order("created_at", { ascending: false }).limit(8),
     service.from("photo_removal_requests").select("id", { count: "exact", head: true }).eq("status", "open"),
   ]);
@@ -31,6 +31,64 @@ export default async function AdminOverviewPage() {
   const analyticsList = analytics ?? [];
   const failedJobs = (jobs ?? []).filter((j) => j.state === "failed" || j.state === "dead_letter").length;
   const pendingUsers = (profiles ?? []).filter((p) => p.status === "pending").length;
+
+  const ownerStorage: Record<string, number> = {};
+  const ownerPhotos: Record<string, number> = {};
+  const eventStorage: Record<string, number> = {};
+  const eventPhotos: Record<string, number> = {};
+  for (const p of photos ?? []) {
+    const size = Number(p.file_size_bytes ?? 0);
+    ownerStorage[p.owner_id] = (ownerStorage[p.owner_id] ?? 0) + size;
+    ownerPhotos[p.owner_id] = (ownerPhotos[p.owner_id] ?? 0) + 1;
+    eventStorage[p.event_id] = (eventStorage[p.event_id] ?? 0) + size;
+    eventPhotos[p.event_id] = (eventPhotos[p.event_id] ?? 0) + 1;
+  }
+
+  const ownerEvents: Record<string, number> = {};
+  const ownerEmailMap = new Map<string, string>();
+  const ownerNameMap = new Map<string, string>();
+  for (const u of profiles ?? []) {
+    ownerEmailMap.set(u.id, u.email);
+    ownerNameMap.set(u.id, u.studio_name || u.display_name || u.email);
+  }
+  for (const ev of events ?? []) {
+    ownerEvents[ev.owner_id] = (ownerEvents[ev.owner_id] ?? 0) + 1;
+  }
+
+  const eventVisits: Record<string, number> = {};
+  const eventDownloads: Record<string, number> = {};
+  for (const a of analyticsList) {
+    if (a.event_type === "qr_visit" || a.event_type === "page_view") {
+      eventVisits[a.event_id] = (eventVisits[a.event_id] ?? 0) + 1;
+    } else if (a.event_type === "download_request") {
+      eventDownloads[a.event_id] = (eventDownloads[a.event_id] ?? 0) + 1;
+    }
+  }
+
+  const topUsers = (profiles ?? [])
+    .map((u) => ({
+      id: u.id,
+      name: ownerNameMap.get(u.id) ?? u.email,
+      email: u.email,
+      events: ownerEvents[u.id] ?? 0,
+      photos: ownerPhotos[u.id] ?? 0,
+      bytes: ownerStorage[u.id] ?? 0,
+    }))
+    .sort((a, b) => b.bytes - a.bytes || b.events - a.events)
+    .slice(0, 5);
+
+  const topEvents = (events ?? [])
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      ownerEmail: ownerEmailMap.get(e.owner_id) ?? "unknown",
+      photos: eventPhotos[e.id] ?? 0,
+      bytes: eventStorage[e.id] ?? 0,
+      visits: eventVisits[e.id] ?? 0,
+      downloads: eventDownloads[e.id] ?? 0,
+    }))
+    .sort((a, b) => b.bytes - a.bytes || b.visits - a.visits)
+    .slice(0, 5);
 
   const stats = [
     {
@@ -104,6 +162,78 @@ export default async function AdminOverviewPage() {
             <p className="mt-1 text-xs text-[#5d6058]">{s.hint}</p>
           </div>
         ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+          <div className="flex items-center justify-between border-b border-[#d7d2c4] px-5 py-4">
+            <h2 className="text-sm font-semibold">Storage by photographer</h2>
+            <Link href="/photographers" className="text-xs font-medium text-[#0e4332] hover:underline">
+              View all
+            </Link>
+          </div>
+          <div className="divide-y divide-[#e6e1d4]">
+            {topUsers.map((u) => {
+              const share = Math.min(100, Math.round((u.bytes / Math.max(1, storageBytes)) * 100));
+              return (
+                <Link
+                  key={u.id}
+                  href={`/events?owner=${encodeURIComponent(u.email)}`}
+                  className="block px-5 py-3 text-xs transition hover:bg-[#f4f1e8]/60"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[#1a1d1b]">{u.name}</p>
+                      <p className="truncate text-[#5d6058]">
+                        {u.events} event{u.events === 1 ? "" : "s"} · {u.photos} photos
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold text-[#1a1d1b]">
+                      {formatBytes(u.bytes)}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#ebe6d9]">
+                    <div
+                      className="h-full rounded-full bg-[#0e4332]"
+                      style={{ width: `${Math.max(share, u.bytes > 0 ? 3 : 0)}%` }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+            {topUsers.length === 0 && (
+              <p className="px-5 py-8 text-center text-xs text-[#5d6058]">No users yet.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+          <div className="flex items-center justify-between border-b border-[#d7d2c4] px-5 py-4">
+            <h2 className="text-sm font-semibold">Events by storage &amp; traffic</h2>
+            <Link href="/events" className="text-xs font-medium text-[#0e4332] hover:underline">
+              View all
+            </Link>
+          </div>
+          <div className="divide-y divide-[#e6e1d4]">
+            {topEvents.map((e) => (
+              <div key={e.id} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#1a1d1b]">{e.title}</p>
+                  <p className="truncate text-[#5d6058]">{e.ownerEmail}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-semibold text-[#1a1d1b]">{formatBytes(e.bytes)}</p>
+                  <p className="text-[#5d6058]">
+                    {e.photos} photos · {e.visits} visits · {e.downloads} dl
+                  </p>
+                </div>
+              </div>
+            ))}
+            {topEvents.length === 0 && (
+              <p className="px-5 py-8 text-center text-xs text-[#5d6058]">No events yet.</p>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { BarChart3, Calendar, Database, LogOut, Plus, Settings, User } from "lucide-react";
-import { formatBytes } from "@/lib/types";
+import { BarChart3, Calendar, LogOut, Plus, Settings, User } from "lucide-react";
 
 const navItems = [
   { href: "/events", label: "Events", icon: Calendar },
@@ -16,21 +15,13 @@ export function StudioSidebar({
   studioName,
   email,
   status,
-  storageUsedBytes = 0,
-  storageQuotaBytes = 10737418240,
 }: {
   studioName: string;
   email: string;
   status: string;
-  storageUsedBytes?: number;
-  storageQuotaBytes?: number;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const pct = Math.min(
-    100,
-    Math.round((storageUsedBytes / Math.max(1, storageQuotaBytes)) * 100),
-  );
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -125,26 +116,7 @@ export function StudioSidebar({
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#5d6058]">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Database className="h-3.5 w-3.5" />
-                Storage
-              </span>
-              <span>{pct}%</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-[#ebe6d9]">
-              <div
-                className="h-full rounded-full bg-[#0e4332] transition-all"
-                style={{ width: `${Math.max(pct, storageUsedBytes > 0 ? 2 : 0)}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-[#5d6058]">
-              {formatBytes(storageUsedBytes)} of {formatBytes(storageQuotaBytes)}
-            </p>
-          </div>
-
-          <div className="border-t border-[#e6e1d4] pt-3">
+          <div>
             <p className="truncate text-xs font-medium text-[#1a1d1b]">{email}</p>
             <button
               type="button"
