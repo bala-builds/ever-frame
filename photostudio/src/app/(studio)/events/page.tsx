@@ -2,6 +2,7 @@ import { requireStudioPage } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { getServerEnv } from "@/lib/env";
 import { EventsClient } from "@/components/EventsClient";
+import { byKey, metricValue, type EventMetrics } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -19,35 +20,17 @@ export default async function EventsPage() {
     .order("created_at", { ascending: false });
 
   const eventIds = (events ?? []).map((e) => e.id);
-  const photoCounts: Record<string, number> = {};
-  const visitCounts: Record<string, number> = {};
 
-  if (eventIds.length > 0) {
-    const [{ data: photos }, { data: visits }] = await Promise.all([
-      service
-        .from("photos")
-        .select("event_id")
-        .in("event_id", eventIds)
-        .neq("status", "removed"),
-      service
-        .from("analytics_events")
-        .select("event_id")
-        .in("event_id", eventIds)
-        .in("event_type", ["qr_visit", "page_view"]),
-    ]);
-
-    for (const p of photos ?? []) {
-      photoCounts[p.event_id] = (photoCounts[p.event_id] ?? 0) + 1;
-    }
-    for (const v of visits ?? []) {
-      visitCounts[v.event_id] = (visitCounts[v.event_id] ?? 0) + 1;
-    }
-  }
+  // Postgres counts these (migration 0014); summing rows here stopped at 1,000.
+  const { data: metrics } = eventIds.length
+    ? await service.rpc("event_metrics", { p_event_ids: eventIds })
+    : { data: [] as EventMetrics[] };
+  const metricMap = byKey((metrics ?? []) as EventMetrics[], "event_id");
 
   const enriched = (events ?? []).map((e) => ({
     ...e,
-    photo_count: photoCounts[e.id] ?? 0,
-    visit_count: visitCounts[e.id] ?? 0,
+    photo_count: metricValue(metricMap, e.id, "photo_count"),
+    visit_count: metricValue(metricMap, e.id, "visits"),
   }));
 
   return (
