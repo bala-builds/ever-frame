@@ -27,16 +27,38 @@ export async function getAdminProfile(): Promise<AdminProfile | null> {
   return (data as AdminProfile) ?? null;
 }
 
-export async function requireAdminPage(): Promise<AdminProfile> {
+/**
+ * Whether this session passed a second factor.
+ *
+ * The README said "enable MFA in Supabase Auth before production launch" and nothing
+ * in the code checked it, so a password-only session was a full admin session. aal2
+ * means a factor was verified for this session; aal1 means password only.
+ */
+export async function getAdminAssuranceLevel(): Promise<"aal1" | "aal2" | "unknown"> {
+  const supabase = await createServerSupabase();
+  try {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) return "unknown";
+    return data.currentLevel === "aal2" ? "aal2" : "aal1";
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function requireAdminPage(options?: { requireAal2?: boolean }): Promise<AdminProfile> {
   const profile = await getAdminProfile();
   if (!profile) redirect("/login");
   if (profile.role !== "admin" || profile.status !== "active") {
     redirect("/login?error=forbidden");
   }
+  if (options?.requireAal2 !== false) {
+    const level = await getAdminAssuranceLevel();
+    if (level !== "aal2") redirect("/mfa");
+  }
   return profile;
 }
 
-export async function requireAdminApi(): Promise<
+export async function requireAdminApi(options?: { requireAal2?: boolean }): Promise<
   { admin: AdminProfile; errorResponse?: undefined } | { admin?: undefined; errorResponse: NextResponse }
 > {
   const profile = await getAdminProfile();
@@ -46,6 +68,29 @@ export async function requireAdminApi(): Promise<
   if (profile.role !== "admin" || profile.status !== "active") {
     return { errorResponse: NextResponse.json({ error: "Administrator role required" }, { status: 403 }) };
   }
+
+  // Destructive routes pass requireAal2: true. A denial is audited, because a
+  // password-only session reaching one of them is what a phished password looks like.
+  if (options?.requireAal2) {
+    const level = await getAdminAssuranceLevel();
+    if (level !== "aal2") {
+      await writeAuditLog({
+        admin: profile,
+        action: "admin.step_up_required",
+        targetType: "admin_session",
+        targetId: profile.id,
+        reason: "Blocked a destructive action at assurance level " + level,
+        outcome: "denied",
+      });
+      return {
+        errorResponse: NextResponse.json(
+          { error: "A second factor is required for this action.", mfa_required: true, redirect: "/mfa" },
+          { status: 403 },
+        ),
+      };
+    }
+  }
+
   return { admin: profile };
 }
 
