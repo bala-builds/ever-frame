@@ -80,9 +80,10 @@ export async function GET(request: NextRequest) {
       })
       .eq("event_id", state.eventId);
 
-    // Run initial backfill right away (capped at 30 files per batch)
-    await syncEventDrive(state.eventId, "backfill").catch(() => undefined);
-
+    // No inline backfill. Awaiting it held the OAuth redirect inside a 60-second
+    // function: a 200-photo folder took longer, so the photographer waited on a blank
+    // tab and landed on an error even though the token had saved. next_reconcile_at
+    // is set to now above, so the scheduled reconcile imports within a minute.
     return NextResponse.redirect(`${backToEvent}&drive=connected`, { status: 303 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "oauth_failed";
