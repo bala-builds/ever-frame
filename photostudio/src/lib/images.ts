@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { orientDimensions } from "@/lib/upload-policy";
 
 export interface ProcessedVariants {
   width: number;
@@ -39,11 +40,13 @@ export async function processImageVariants(
   input: Buffer,
   options?: { watermarkText?: string },
 ): Promise<ProcessedVariants> {
-  const base = sharp(input, { failOn: "error" }).rotate();
-  const meta = await base.metadata();
+  const meta = await sharp(input, { failOn: "error" }).metadata();
 
-  const width = meta.width ?? 0;
-  const height = meta.height ?? 0;
+  // metadata() reports the stored orientation, while rotate() below bakes it in.
+  // Without this swap every portrait phone photo was stored landscape.
+  const oriented = orientDimensions(meta.width ?? 0, meta.height ?? 0, meta.orientation);
+  const width = oriented.width;
+  const height = oriented.height;
   if (width < 1 || height < 1 || width > 20000 || height > 20000) {
     throw new Error("Invalid image dimensions");
   }
@@ -74,4 +77,21 @@ export async function processImageVariants(
     thumb1280,
     watermark1280,
   };
+}
+
+/**
+ * Re-encode an image without EXIF, GPS or the embedded camera thumbnail. The
+ * browser PUTs straight to R2, so without this the stored original is the camera
+ * file: GPS coordinates, serial number and timestamps, handed to any guest who
+ * downloads it. Cost: one decode and one encode per photo (roughly 150-400ms for a
+ * 12MP JPEG) and a small quality loss from re-encoding at quality 92.
+ */
+export async function stripImageMetadata(
+  input: Buffer,
+  mime: "image/jpeg" | "image/png" | "image/webp",
+): Promise<Buffer> {
+  const pipeline = sharp(input, { failOn: "error" }).rotate();
+  if (mime === "image/jpeg") return pipeline.jpeg({ quality: 92 }).toBuffer();
+  if (mime === "image/png") return pipeline.png({ compressionLevel: 6 }).toBuffer();
+  return pipeline.webp({ quality: 90 }).toBuffer();
 }
