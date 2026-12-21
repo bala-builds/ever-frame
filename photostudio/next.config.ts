@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
     ];
   },
   serverExternalPackages: ["sharp"],
+  outputFileTracingIncludes: {
+    "/api/events/[id]/qr": ["./public/logo.png"],
+  },
 };
 
 export default nextConfig;

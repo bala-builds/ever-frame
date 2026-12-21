@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
+import sharp from "sharp";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { requireStudioApi } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
@@ -33,13 +34,56 @@ export async function GET(
   const qrUrl = `${baseUrl}/q/${event.qr_token}`;
   const format = new URL(request.url).searchParams.get("format") ?? "png";
 
-  const pngBuffer = await QRCode.toBuffer(qrUrl, {
+  const rawQrBuffer = await QRCode.toBuffer(qrUrl, {
     type: "png",
     width: 1024,
     margin: 2,
     errorCorrectionLevel: "H",
     color: { dark: "#161614", light: "#FFFFFF" },
   });
+
+  const logoPath = path.resolve(process.cwd(), "public/logo.png");
+  const logoBytes = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+
+  let pngBuffer = rawQrBuffer;
+  if (logoBytes) {
+    try {
+      const badgeSize = 248;
+      const logoSize = 200;
+
+      const badgeSvg = Buffer.from(
+        `<svg width="${badgeSize}" height="${badgeSize}" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="${badgeSize - 4}" height="${badgeSize - 4}" rx="40" fill="#FFFFFF" stroke="#E6E1D4" stroke-width="2"/>
+        </svg>`,
+      );
+
+      const logoMask = Buffer.from(
+        `<svg width="${logoSize}" height="${logoSize}" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="${logoSize}" height="${logoSize}" rx="28" fill="#FFFFFF"/>
+        </svg>`,
+      );
+
+      const roundedLogo = await sharp(logoBytes)
+        .resize(logoSize, logoSize, { fit: "cover" })
+        .composite([{ input: logoMask, blend: "dest-in" }])
+        .png()
+        .toBuffer();
+
+      const badgeOffset = Math.round((badgeSize - logoSize) / 2);
+      const badgeWithLogo = await sharp(badgeSvg)
+        .composite([{ input: roundedLogo, top: badgeOffset, left: badgeOffset }])
+        .png()
+        .toBuffer();
+
+      const qrOffset = Math.round((1024 - badgeSize) / 2);
+      pngBuffer = await sharp(rawQrBuffer)
+        .composite([{ input: badgeWithLogo, top: qrOffset, left: qrOffset }])
+        .png()
+        .toBuffer();
+    } catch {
+      pngBuffer = rawQrBuffer;
+    }
+  }
 
   if (format === "pdf") {
     const pdfDoc = await PDFDocument.create();
@@ -61,9 +105,7 @@ export async function GET(
       color: rgb(1, 1, 1),
     });
 
-    const logoPath = path.resolve(process.cwd(), "public/logo.png");
-    if (fs.existsSync(logoPath)) {
-      const logoBytes = fs.readFileSync(logoPath);
+    if (logoBytes) {
       const logoImage = await pdfDoc.embedPng(logoBytes);
       page.drawImage(logoImage, {
         x: width - 64 - 44,
