@@ -3,6 +3,8 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { createPresignedGetUrl } from "@/lib/r2";
 import { isR2Configured } from "@/lib/env";
 import {
+import { RATE_LIMITS, hitRateLimit, rateLimitKey } from "@/lib/rate-limit";
+import { hashIp } from "@/lib/security";
   getGuestEventBySlug,
   getOrCreateAnalyticsSession,
   hasGuestSession,
@@ -32,6 +34,22 @@ export async function POST(
   }
 
   const service = createServiceSupabase();
+
+  // Downloads had no limiter at all, and every call issues a signed URL to the
+  // full-resolution original.
+  const ipHash = hashIp(_req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local");
+  const limit = await hitRateLimit(
+    service,
+    rateLimitKey("download", event.id, ipHash),
+    RATE_LIMITS.download,
+  );
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many downloads from this connection. Try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
+  }
+
   const { data: photo } = await service
     .from("photos")
     .select("id, original_filename, original_key, thumb_1280_key, watermark_key, status")
