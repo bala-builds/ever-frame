@@ -1,0 +1,38 @@
+name: everframe-reconcile
+
+# Vercel Hobby cron fires once a day, which cannot meet "a new Drive photo appears
+# within a minute". This calls the app's own reconcile endpoint every 5 minutes:
+# it renews push channels, syncs due connections and flags connections that have
+# gone quiet. See SCHEDULER.md for the secrets and the limits.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: everframe-reconcile
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reconcile due Drive connections
+        env:
+          RECONCILE_URL: ${{ secrets.EVERFRAME_RECONCILE_URL }}
+          RECONCILE_SECRET: ${{ secrets.DRIVE_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$RECONCILE_URL" ] || [ -z "$RECONCILE_SECRET" ]; then
+            echo "Set the repository secrets EVERFRAME_RECONCILE_URL and DRIVE_WEBHOOK_SECRET first (see SCHEDULER.md)." >&2
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/reconcile.json -w '%{http_code}' \
+            -X POST "$RECONCILE_URL" \
+            -H "Authorization: Bearer $RECONCILE_SECRET" \
+            --max-time 90)
+          echo "HTTP $code"
+          cat /tmp/reconcile.json || true
+          echo
+          test "$code" = "200"
