@@ -5,7 +5,6 @@ import {
   exchangeDriveCode,
   fetchFolderMetadata,
   getStartPageToken,
-  syncEventDrive,
 } from "@/lib/drive";
 
 export async function GET(request: NextRequest) {
