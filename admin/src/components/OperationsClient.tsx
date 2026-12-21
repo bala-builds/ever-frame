@@ -33,6 +33,10 @@ interface ReportRow {
   created_at: string;
 }
 
+// Only these types have something that will pick them up again. Retrying the
+// others wrote a queued row that nothing ever read.
+const RETRYABLE_JOB_TYPES = new Set(["face_index", "drive_backfill", "drive_delta", "purge"]);
+
 export function OperationsClient({
   jobs,
   driveConnections,
@@ -47,7 +51,12 @@ export function OperationsClient({
 
   async function retryJob(id: string) {
     const res = await fetch(`/api/admin/jobs/${id}/retry`, { method: "POST" });
-    setMsg(res.ok ? "Job re-queued for retry." : "Failed to retry job.");
+    if (res.ok) {
+      setMsg("Job re-queued for retry.");
+    } else {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      setMsg(data?.error ?? "Failed to retry job.");
+    }
     router.refresh();
   }
 
@@ -163,16 +172,19 @@ export function OperationsClient({
                 >
                   {j.state}
                 </span>
-                {(j.state === "failed" || j.state === "dead_letter") && (
-                  <button
-                    type="button"
-                    onClick={() => retryJob(j.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium hover:bg-[#ebe6d9]"
-                  >
-                    <RefreshCw className="h-3 w-3" />
-                    Retry
-                  </button>
-                )}
+                {(j.state === "failed" || j.state === "dead_letter") &&
+                  (RETRYABLE_JOB_TYPES.has(j.job_type) ? (
+                    <button
+                      type="button"
+                      onClick={() => retryJob(j.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium hover:bg-[#ebe6d9]"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Retry
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-[#5d6058]">No automatic retry</span>
+                  ))}
               </div>
             </div>
           ))}
