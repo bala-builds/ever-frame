@@ -3,6 +3,8 @@ import { getServerEnv, isR2Configured } from "@/lib/env";
 import { createServiceSupabase } from "@/lib/supabase/server";
 
 import { createPresignedGetUrl } from "@/lib/r2";
+import { RATE_LIMITS, hitRateLimit, rateLimitKey } from "@/lib/rate-limit";
+import { hashIp } from "@/lib/security";
 import {
   getEventIndexCounts,
   getGuestEventBySlug,
@@ -56,11 +58,19 @@ export async function POST(
     return NextResponse.json({ error: "Selfie search is disabled for this event" }, { status: 403 });
   }
 
+  // Durable per-event, per-IP bucket. This used to be a module-level Map, so each
+  // new serverless instance started empty and a stuck retry loop could keep going.
   const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!checkSearchRateLimit(`${event.id}:${clientIp}`)) {
+  const serviceForLimit = createServiceSupabase();
+  const limit = await hitRateLimit(
+    serviceForLimit,
+    rateLimitKey("search", event.id, hashIp(clientIp)),
+    RATE_LIMITS.selfieSearch,
+  );
+  if (!limit.allowed) {
     return NextResponse.json(
-      { error: "Too many searches right now. Please wait a minute and try again." },
-      { status: 429 },
+      { error: "Too many searches right now. Please wait a few minutes and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
     );
   }
 
