@@ -5,7 +5,8 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { getServerEnv } from "@/lib/env";
 import { deleteR2Objects, getR2ObjectBuffer, putR2Object } from "@/lib/r2";
 import { detectImageMimeFromBytes } from "@/lib/security";
-import { processImageVariants } from "@/lib/images";
+import { processImageVariants, stripImageMetadata } from "@/lib/images";
+import { isSizeMismatch } from "@/lib/upload-policy";
 
 const completeSchema = z.object({
   photo_id: z.string().uuid(),
@@ -86,7 +87,7 @@ async function processUploadedPhoto({
 }: {
   service: ServiceClient;
   event: { id: string; title: string; studio_name: string; watermark_previews: boolean; allow_face_search: boolean };
-  photo: { id: string; original_key: string };
+  photo: { id: string; original_key: string; file_size_bytes: number | null };
   id: string;
 }): Promise<void> {
   try {
@@ -101,11 +102,31 @@ async function processUploadedPhoto({
       return;
     }
 
+    // The declared size was only a pre-check; this is the first time the real
+    // object is seen. A large mismatch means the client lied (or the PUT was
+    // truncated), so the row is failed instead of recorded.
+    if (isSizeMismatch(photo.file_size_bytes, rawBuffer.byteLength)) {
+      await deleteR2Objects([photo.original_key]).catch(() => undefined);
+      await service
+        .from("photos")
+        .update({
+          status: "failed",
+          error_message: "Uploaded file size does not match the declared size",
+        })
+        .eq("id", photo.id);
+      return;
+    }
+
+    // Strip EXIF and GPS from the stored original, then build the derivatives from
+    // the stripped bytes so both are clean.
+    const stripped = await stripImageMetadata(rawBuffer, detectedMime);
+    await putR2Object(photo.original_key, stripped, detectedMime);
+
     const watermarkLabel = event.watermark_previews
       ? event.studio_name || event.title || "Everframe"
       : undefined;
 
-    const variants = await processImageVariants(rawBuffer, {
+    const variants = await processImageVariants(stripped, {
       watermarkText: watermarkLabel,
     });
 
@@ -129,7 +150,7 @@ async function processUploadedPhoto({
       .from("photos")
       .update({
         mime_type: detectedMime,
-        file_size_bytes: rawBuffer.byteLength,
+        file_size_bytes: stripped.byteLength,
         width: variants.width,
         height: variants.height,
         thumb_320_key: thumb320Key,
