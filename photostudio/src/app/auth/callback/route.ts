@@ -8,7 +8,10 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   const next = searchParams.get("next") ?? "/events";
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/events";
+  const requestedNext = next.startsWith("/") && !next.startsWith("//") ? next : "/events";
+  // A recovery link must land on the screen that can actually set a password.
+  // Older links (and admin-initiated resets) point at /settings, so override it.
+  const safeNext = type === "recovery" ? "/reset-password" : requestedNext;
 
   const env = getServerEnv();
   const redirectUrl = new URL(safeNext, origin);
@@ -36,9 +39,15 @@ export async function GET(request: NextRequest) {
     if (error) {
       // Often happens if email link was opened in another browser/app without the PKCE cookie
       // or already clicked once. The email itself is already confirmed by Supabase.
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("verified", "1");
-      loginUrl.searchParams.set("next", safeNext);
+      // A recovery link that fails here has to say so, or the user is left signed out
+      // with no password and no explanation.
+      const loginUrl = new URL(safeNext === "/reset-password" ? "/reset-password" : "/login", origin);
+      if (safeNext === "/reset-password") {
+        loginUrl.searchParams.set("error", "expired");
+      } else {
+        loginUrl.searchParams.set("verified", "1");
+        loginUrl.searchParams.set("next", safeNext);
+      }
       return NextResponse.redirect(loginUrl, { status: 303 });
     }
   } else if (tokenHash && type) {
@@ -47,9 +56,13 @@ export async function GET(request: NextRequest) {
       type: type as "signup" | "email" | "recovery" | "invite" | "magiclink" | "email_change",
     });
     if (error) {
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("verified", "1");
-      loginUrl.searchParams.set("next", safeNext);
+      const loginUrl = new URL(safeNext === "/reset-password" ? "/reset-password" : "/login", origin);
+      if (safeNext === "/reset-password") {
+        loginUrl.searchParams.set("error", "expired");
+      } else {
+        loginUrl.searchParams.set("verified", "1");
+        loginUrl.searchParams.set("next", safeNext);
+      }
       return NextResponse.redirect(loginUrl, { status: 303 });
     }
   }
