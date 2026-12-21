@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStudioPage } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
+import { byKey, metricValue, type EventMetrics } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -15,21 +16,25 @@ export default async function StudioAnalyticsPage() {
     .order("created_at", { ascending: false });
 
   const eventIds = (events ?? []).map((e) => e.id);
-  let rows: { event_id: string; event_type: string; session_id: string }[] = [];
 
-  if (eventIds.length > 0) {
-    const { data } = await service
-      .from("analytics_events")
-      .select("event_id, event_type, session_id")
-      .in("event_id", eventIds)
-      .limit(20000);
-    rows = data ?? [];
+  // This page used to pull up to 20,000 analytics rows and count them in
+  // JavaScript: a 20,000-row round trip on every visit, and wrong past the cap.
+  // event_metrics (migration 0014) returns one row per event instead.
+  const { data: metricRows } = eventIds.length
+    ? await service.rpc("event_metrics", { p_event_ids: eventIds })
+    : { data: [] as EventMetrics[] };
+  const metrics = byKey((metricRows ?? []) as EventMetrics[], "event_id");
+
+  let totalQr = 0;
+  let totalUnique = 0;
+  let totalDownloads = 0;
+  let totalSearches = 0;
+  for (const id of eventIds) {
+    totalQr += metricValue(metrics, id, "qr_visits");
+    totalUnique += metricValue(metrics, id, "unique_guests");
+    totalDownloads += metricValue(metrics, id, "downloads");
+    totalSearches += metricValue(metrics, id, "selfie_searches");
   }
-
-  const totalQr = rows.filter((r) => r.event_type === "qr_visit").length;
-  const totalUnique = new Set(rows.map((r) => r.session_id)).size;
-  const totalDownloads = rows.filter((r) => r.event_type === "download_request").length;
-  const totalSearches = rows.filter((r) => r.event_type === "selfie_attempt").length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -69,14 +74,13 @@ export default async function StudioAnalyticsPage() {
           </thead>
           <tbody className="divide-y divide-[#e6e1d4]">
             {(events ?? []).map((ev) => {
-              const evRows = rows.filter((r) => r.event_id === ev.id);
               return (
                 <tr key={ev.id} className="hover:bg-[#f4f1e8]/50">
                   <td className="px-5 py-3.5 font-medium text-[#1a1d1b]">{ev.title}</td>
                   <td className="px-5 py-3.5 text-xs text-[#5d6058]">{ev.event_date}</td>
-                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "qr_visit").length}</td>
-                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "download_request").length}</td>
-                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "selfie_attempt").length}</td>
+                  <td className="px-5 py-3.5">{metricValue(metrics, ev.id, "qr_visits")}</td>
+                  <td className="px-5 py-3.5">{metricValue(metrics, ev.id, "downloads")}</td>
+                  <td className="px-5 py-3.5">{metricValue(metrics, ev.id, "selfie_searches")}</td>
                   <td className="px-5 py-3.5 text-right">
                     <Link
                       href={`/events/${ev.id}?tab=analytics`}
