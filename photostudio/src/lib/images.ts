@@ -1,5 +1,13 @@
 import sharp from "sharp";
-import { orientDimensions } from "@/lib/upload-policy";
+
+// sharp refuses any input above its own pixel ceiling before our dimension check
+// runs, so the limit is set explicitly on every call and the check below uses the
+// same number. The old check allowed 20000x20000 (400 megapixels); anything between
+// that and sharp's 16383x16383 ceiling passed the check and then threw
+// "Input image exceeds pixel limit", which was stored as the photo's error message.
+const MAX_DIMENSION = 16383;
+const MAX_INPUT_PIXELS = MAX_DIMENSION * MAX_DIMENSION; // 268,402,689
+const SHARP_LIMITS = { failOn: "error" as const, limitInputPixels: MAX_INPUT_PIXELS };
 
 export interface ProcessedVariants {
   width: number;
@@ -40,30 +48,33 @@ export async function processImageVariants(
   input: Buffer,
   options?: { watermarkText?: string },
 ): Promise<ProcessedVariants> {
-  const meta = await sharp(input, { failOn: "error" }).metadata();
+  const base = sharp(input, SHARP_LIMITS).rotate();
+  const meta = await base.metadata();
 
-  // metadata() reports the stored orientation, while rotate() below bakes it in.
-  // Without this swap every portrait phone photo was stored landscape.
-  const oriented = orientDimensions(meta.width ?? 0, meta.height ?? 0, meta.orientation);
-  const width = oriented.width;
-  const height = oriented.height;
-  if (width < 1 || height < 1 || width > 20000 || height > 20000) {
+  const width = meta.width ?? 0;
+  const height = meta.height ?? 0;
+  if (width < 1 || height < 1) {
     throw new Error("Invalid image dimensions");
+  }
+  if (width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_INPUT_PIXELS) {
+    throw new Error(
+      `Image is too large (${width}x${height}). The limit is ${MAX_DIMENSION} pixels on the longest side and ${MAX_INPUT_PIXELS} pixels in total (about 268 megapixels).`,
+    );
   }
 
   const [thumb320, thumb640, thumb1280] = await Promise.all([
-    sharp(input).rotate().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer(),
-    sharp(input).rotate().resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
-    sharp(input).rotate().resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer(),
+    sharp(input, SHARP_LIMITS).rotate().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer(),
+    sharp(input, SHARP_LIMITS).rotate().resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
+    sharp(input, SHARP_LIMITS).rotate().resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer(),
   ]);
 
   let watermark1280: Buffer | undefined;
   if (options?.watermarkText) {
-    const wmMeta = await sharp(thumb1280).metadata();
+    const wmMeta = await sharp(thumb1280, SHARP_LIMITS).metadata();
     const w = wmMeta.width ?? 640;
     const h = wmMeta.height ?? 480;
     const overlay = buildWatermarkSvg(w, h, options.watermarkText);
-    watermark1280 = await sharp(thumb1280)
+    watermark1280 = await sharp(thumb1280, SHARP_LIMITS)
       .composite([{ input: overlay, gravity: "center" }])
       .webp({ quality: 82 })
       .toBuffer();
@@ -77,21 +88,4 @@ export async function processImageVariants(
     thumb1280,
     watermark1280,
   };
-}
-
-/**
- * Re-encode an image without EXIF, GPS or the embedded camera thumbnail. The
- * browser PUTs straight to R2, so without this the stored original is the camera
- * file: GPS coordinates, serial number and timestamps, handed to any guest who
- * downloads it. Cost: one decode and one encode per photo (roughly 150-400ms for a
- * 12MP JPEG) and a small quality loss from re-encoding at quality 92.
- */
-export async function stripImageMetadata(
-  input: Buffer,
-  mime: "image/jpeg" | "image/png" | "image/webp",
-): Promise<Buffer> {
-  const pipeline = sharp(input, { failOn: "error" }).rotate();
-  if (mime === "image/jpeg") return pipeline.jpeg({ quality: 92 }).toBuffer();
-  if (mime === "image/png") return pipeline.png({ compressionLevel: 6 }).toBuffer();
-  return pipeline.webp({ quality: 90 }).toBuffer();
 }
