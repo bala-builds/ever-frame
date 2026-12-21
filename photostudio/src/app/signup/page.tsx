@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Camera, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState("");
@@ -64,9 +64,11 @@ export default function SignupPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#faf9f7] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#e6e2da] bg-white p-8 shadow-sm">
         <Link href="/" className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#161614] text-white">
-            <Camera className="h-4.5 w-4.5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Everframe"
+            className="h-9 w-9 rounded-xl border border-[#e6e2da] object-cover"
+          />
           <span className="text-lg font-semibold tracking-tight">Everframe Studio</span>
         </Link>
 

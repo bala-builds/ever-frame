@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { BarChart3, Camera, FolderKanban, LogOut, Plus, Settings } from "lucide-react";
+import { BarChart3, FolderKanban, LogOut, Plus, Settings } from "lucide-react";
 
 const navItems = [
   { href: "/events", label: "Events", icon: FolderKanban },
@@ -34,9 +34,11 @@ export function StudioSidebar({
     <aside className="flex w-full flex-col border-b border-[#e6e2da] bg-white lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between px-5 py-4 lg:py-6">
         <Link href="/events" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#161614] text-white">
-            <Camera className="h-4 w-4" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Everframe"
+            className="h-8 w-8 rounded-lg border border-[#e6e2da] object-cover"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight">Everframe</p>
             <p className="truncate text-[11px] text-[#5c5b55]">{studioName || "Photo Studio"}</p>

@@ -10,7 +10,6 @@ import {
   LogOut,
   ScrollText,
   Settings,
-  Shield,
   Users,
 } from "lucide-react";
 
@@ -37,9 +36,11 @@ export function AdminSidebar({ email }: { email: string }) {
   return (
     <aside className="flex w-full flex-col bg-[#0f1115] text-slate-200 lg:min-h-screen lg:w-64">
       <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0f1115]">
-          <Shield className="h-4 w-4" />
-        </div>
+        <img
+          src="/logo.png"
+          alt="Everframe"
+          className="h-8 w-8 rounded-lg object-cover"
+        />
         <div>
           <p className="text-sm font-semibold tracking-tight text-white">Everframe Admin</p>
           <p className="text-[11px] text-slate-400">Operations Console</p>

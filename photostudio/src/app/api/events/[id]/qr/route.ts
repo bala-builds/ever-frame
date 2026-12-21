@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -58,6 +60,18 @@ export async function GET(
       borderWidth: 1.5,
       color: rgb(1, 1, 1),
     });
+
+    const logoPath = path.resolve(process.cwd(), "public/logo.png");
+    if (fs.existsSync(logoPath)) {
+      const logoBytes = fs.readFileSync(logoPath);
+      const logoImage = await pdfDoc.embedPng(logoBytes);
+      page.drawImage(logoImage, {
+        x: width - 64 - 44,
+        y: height - 122,
+        width: 44,
+        height: 44,
+      });
+    }
 
     page.drawText((event.studio_name || "Everframe").toUpperCase().slice(0, 48), {
       x: 64,

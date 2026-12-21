@@ -13,9 +13,11 @@ export default async function HomePage() {
     <div className="min-h-screen bg-[#faf9f7] text-[#161614]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#161614] text-white">
-            <Camera className="h-4.5 w-4.5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Everframe"
+            className="h-9 w-9 rounded-xl border border-[#e6e2da] object-cover"
+          />
           <span className="text-lg font-semibold tracking-tight">Everframe Studio</span>
         </div>
         <div className="flex items-center gap-3">

@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Loader2, Shield } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -62,9 +62,11 @@ function AdminLoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-[#0f1115] px-4 py-12">
       <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#171a21] p-8 text-slate-100 shadow-2xl">
         <div className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#0f1115]">
-            <Shield className="h-4.5 w-4.5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Everframe"
+            className="h-9 w-9 rounded-xl object-cover"
+          />
           <div>
             <p className="text-base font-semibold tracking-tight">Everframe Admin</p>
             <p className="text-[11px] text-slate-400">Restricted operations access</p>
