@@ -8,7 +8,7 @@ import {
   sha256Hex,
 } from "@/lib/security";
 import { deleteR2Objects, putR2Object } from "@/lib/r2";
-import { processImageVariants } from "@/lib/images";
+import { processImageVariants, stripImageMetadata } from "@/lib/images";
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const OAUTH_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -492,15 +492,19 @@ export async function syncEventDrive(
 
       const idempotencyKey = `drive:${eventId}:${file.id}:${version}`;
       try {
-        const rawBuffer = await downloadDriveFile(accessToken, file.id);
-        if (usedBytes + rawBuffer.byteLength > quotaBytes) {
+        const downloaded = await downloadDriveFile(accessToken, file.id);
+        if (usedBytes + downloaded.byteLength > quotaBytes) {
           throw new Error("Storage quota exceeded during Drive sync");
         }
-        const detectedMime = detectImageMimeFromBytes(rawBuffer);
+        const detectedMime = detectImageMimeFromBytes(downloaded);
         if (!detectedMime) {
           summary.skipped += 1;
           continue;
         }
+        // Drive originals carry the same EXIF and GPS as a direct upload; strip
+        // before the bytes are stored, and hash the stripped copy so a re-import
+        // compares like with like.
+        const rawBuffer = await stripImageMetadata(downloaded, detectedMime);
 
         const contentHash = sha256Hex(rawBuffer);
         const { data: dupHash } = await service
