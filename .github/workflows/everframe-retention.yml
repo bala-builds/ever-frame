@@ -1,0 +1,41 @@
+name: everframe-retention
+
+# Retention used to be cosmetic: an expired event told guests the gallery had
+# expired and kept every original, thumbnail and face vector forever. This runs the
+# purge nightly, separately from the 5-minute reconcile tick so a slow purge never
+# delays Drive imports.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: everframe-retention
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete data for events past their retention date
+        env:
+          RETENTION_URL: ${{ secrets.EVERFRAME_RETENTION_URL }}
+          RETENTION_SECRET: ${{ secrets.DRIVE_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$RETENTION_URL" ] || [ -z "$RETENTION_SECRET" ]; then
+            echo "Set the repository secrets EVERFRAME_RETENTION_URL and DRIVE_WEBHOOK_SECRET first." >&2
+            exit 1
+          fi
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -sS -o /tmp/retention.json -w '%{http_code}' \
+              -X POST "$RETENTION_URL" \
+              -H "Authorization: Bearer $RETENTION_SECRET" \
+              --max-time 120)
+            echo "pass $i: HTTP $code"
+            cat /tmp/retention.json || true
+            echo
+            test "$code" = "200" || exit 1
+            grep -q '"events":0' /tmp/retention.json && exit 0
+          done
