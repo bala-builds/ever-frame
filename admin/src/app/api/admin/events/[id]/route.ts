@@ -68,7 +68,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi({ requireAal2: true });
   if (auth.errorResponse) return auth.errorResponse;
   const { id } = await params;
   const reason = new URL(request.url).searchParams.get("reason") || "Permanent admin deletion";
