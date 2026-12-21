@@ -54,6 +54,21 @@ export async function POST(
     .eq("id", event.id)
     .single();
 
+  // A per-event cap across every IP. The per-(event, ip) lockout below is sound on
+  // Vercel, where x-forwarded-for cannot be spoofed, but it does nothing against
+  // someone walking the code from a handful of cloud IPs.
+  const eventWide = await hitRateLimit(
+    service,
+    rateLimitKey("codefail", event.id, "all"),
+    RATE_LIMITS.accessCodeFailures,
+  );
+  if (!eventWide.allowed) {
+    return NextResponse.json(
+      { error: "Too many incorrect attempts for this event. Please try again in 15 minutes." },
+      { status: 429, headers: { "Retry-After": String(eventWide.retryAfterSeconds) } },
+    );
+  }
+
   const ok = verifyAccessCode(parsed.data.access_code, secretRow?.access_code_hash ?? null);
   if (!ok) {
     const nextFails = (attempt?.failed_count ?? 0) + 1;
