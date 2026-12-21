@@ -2,6 +2,7 @@ import { formatBytes, requireAdminPage } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { getServerEnv } from "@/lib/env";
 import { AdminEventsClient } from "@/components/AdminEventsClient";
+import { byKey, metricValue, type EventMetrics } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +16,17 @@ export default async function AdminEventsPage({
   const service = createServiceSupabase();
   const env = getServerEnv();
 
-  const [{ data: events }, { data: profiles }, { data: photos }, { data: analytics }] =
-    await Promise.all([
-      service.from("events").select("*").order("created_at", { ascending: false }),
-      service.from("profiles").select("id, email, studio_name, display_name"),
-      service.from("photos").select("event_id, file_size_bytes").neq("status", "removed"),
-      service.from("analytics_events").select("event_id, event_type, session_id").limit(50000),
-    ]);
+  const [{ data: events }, { data: profiles }] = await Promise.all([
+    service.from("events").select("*").order("created_at", { ascending: false }),
+    service.from("profiles").select("id, email, studio_name, display_name"),
+  ]);
+
+  // Per-event totals come from Postgres (migration 0014): the JavaScript sums this
+  // replaced stopped counting at 1,000 photos and 50,000 analytics rows.
+  const { data: metricRows } = (events ?? []).length
+    ? await service.rpc("event_metrics", { p_event_ids: (events ?? []).map((e) => e.id) })
+    : { data: [] as EventMetrics[] };
+  const eventMetrics = byKey((metricRows ?? []) as EventMetrics[], "event_id");
 
   const ownerMap = new Map(
     (profiles ?? []).map((p) => [
@@ -30,40 +35,10 @@ export default async function AdminEventsPage({
     ]),
   );
 
-  const photoCounts: Record<string, number> = {};
-  const storageByEvent: Record<string, number> = {};
-  for (const p of photos ?? []) {
-    photoCounts[p.event_id] = (photoCounts[p.event_id] ?? 0) + 1;
-    storageByEvent[p.event_id] = (storageByEvent[p.event_id] ?? 0) + Number(p.file_size_bytes ?? 0);
-  }
-
-  const visitsByEvent: Record<string, number> = {};
-  const qrVisitsByEvent: Record<string, number> = {};
-  const searchesByEvent: Record<string, number> = {};
-  const downloadsByEvent: Record<string, number> = {};
-  const uniqueSessionsByEvent: Record<string, Set<string>> = {};
-
-  for (const a of analytics ?? []) {
-    if (!uniqueSessionsByEvent[a.event_id]) {
-      uniqueSessionsByEvent[a.event_id] = new Set();
-    }
-    if (a.session_id) uniqueSessionsByEvent[a.event_id].add(a.session_id);
-
-    if (a.event_type === "qr_visit") {
-      qrVisitsByEvent[a.event_id] = (qrVisitsByEvent[a.event_id] ?? 0) + 1;
-      visitsByEvent[a.event_id] = (visitsByEvent[a.event_id] ?? 0) + 1;
-    } else if (a.event_type === "page_view") {
-      visitsByEvent[a.event_id] = (visitsByEvent[a.event_id] ?? 0) + 1;
-    } else if (a.event_type === "selfie_attempt") {
-      searchesByEvent[a.event_id] = (searchesByEvent[a.event_id] ?? 0) + 1;
-    } else if (a.event_type === "download_request") {
-      downloadsByEvent[a.event_id] = (downloadsByEvent[a.event_id] ?? 0) + 1;
-    }
-  }
 
   const rows = (events ?? []).map((e) => {
     const owner = ownerMap.get(e.owner_id);
-    const storageBytes = storageByEvent[e.id] ?? 0;
+    const storageBytes = metricValue(eventMetrics, e.id, "storage_bytes");
     return {
       id: e.id,
       title: e.title,
@@ -76,14 +51,14 @@ export default async function AdminEventsPage({
       allow_face_search: e.allow_face_search,
       owner_email: owner?.email ?? "unknown",
       owner_name: owner?.name ?? "Unknown",
-      photo_count: photoCounts[e.id] ?? 0,
+      photo_count: metricValue(eventMetrics, e.id, "photo_count"),
       storage_bytes: storageBytes,
       storage_label: formatBytes(storageBytes),
-      visits: visitsByEvent[e.id] ?? 0,
-      qr_visits: qrVisitsByEvent[e.id] ?? 0,
-      unique_guests: uniqueSessionsByEvent[e.id]?.size ?? 0,
-      selfie_searches: searchesByEvent[e.id] ?? 0,
-      downloads: downloadsByEvent[e.id] ?? 0,
+      visits: metricValue(eventMetrics, e.id, "visits"),
+      qr_visits: metricValue(eventMetrics, e.id, "qr_visits"),
+      unique_guests: metricValue(eventMetrics, e.id, "unique_guests"),
+      selfie_searches: metricValue(eventMetrics, e.id, "selfie_searches"),
+      downloads: metricValue(eventMetrics, e.id, "downloads"),
     };
   });
 
