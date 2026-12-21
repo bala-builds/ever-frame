@@ -30,12 +30,16 @@ export async function createPresignedPutUrl(
   key: string,
   contentType: string,
   expiresIn = 600,
+  contentLength?: number,
 ): Promise<string> {
   const env = getServerEnv();
   const cmd = new PutObjectCommand({
     Bucket: env.r2Bucket,
     Key: key,
     ContentType: contentType,
+    // Signing the length makes R2 reject a bigger body than the client declared,
+    // which is what makes the quota check more than advisory.
+    ...(contentLength && contentLength > 0 ? { ContentLength: contentLength } : {}),
   });
   return getSignedUrl(getR2Client(), cmd, { expiresIn });
 }
