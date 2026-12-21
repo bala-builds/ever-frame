@@ -8,7 +8,8 @@ import {
 import { createPresignedGetUrl } from "@/lib/r2";
 import { isR2Configured } from "@/lib/env";
 
-export const dynamic = "force-dynamic";
+// Dynamic at request time because access checks depend on the guest session
+// cookie and instant revocation/unpublish status. Never cache private access decisions.
 
 export default async function GuestEventPage({
   params,
@@ -38,8 +39,11 @@ export default async function GuestEventPage({
   }
 
   const unlocked = await hasGuestSession(event);
+  // A locked private event must not ship a signed cover URL in the payload: the
+  // locked screen does not render it, but it is in the server component output for
+  // anyone who knows the slug.
   const coverUrl =
-    isR2Configured() && event.cover_key
+    unlocked && isR2Configured() && event.cover_key
       ? await createPresignedGetUrl(event.cover_key, { expiresIn: 600 }).catch(() => null)
       : null;
 
