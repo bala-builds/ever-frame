@@ -1,11 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --border: #e2e5ea;
-  --ink: #111318;
-  --ink-muted: #5a606c;
+  --bg: #f4f1e8;
+  --surface: #fbf9f3;
+  --surface-muted: #ebe6d9;
+  --border: #d7d2c4;
+  --ink: #1a1d1b;
+  --ink-muted: #5d6058;
+  --brand: #0e4332;
+  --brand-hover: #0a3326;
+  --brand-deep: #092c21;
+  --gold: #b68436;
+}
+
+@theme inline {
+  --color-cream: #f4f1e8;
+  --color-ivory: #fbf9f3;
+  --color-linen: #ebe6d9;
+  --color-sand: #d7d2c4;
+  --color-forest: #0e4332;
+  --color-forest-hover: #0a3326;
+  --color-forest-deep: #092c21;
+  --color-gold: #b68436;
+  --color-ink: #1a1d1b;
+  --color-muted: #5d6058;
 }
 
 * {
@@ -14,8 +32,15 @@
 
 html,
 body {
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
 }

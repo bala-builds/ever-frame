@@ -66,15 +66,15 @@ export default function NewEventPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Link
         href="/events"
-        className="inline-flex items-center gap-1.5 text-sm text-[#5c5b55] hover:text-[#161614]"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5d6058] hover:text-[#0e4332]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to events
       </Link>
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Create new event</h1>
-        <p className="mt-1 text-sm text-[#5c5b55]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#1a1d1b]">Create new event</h1>
+        <p className="mt-1 text-sm text-[#5d6058]">
           Privacy-first defaults are pre-selected. You can change them anytime.
         </p>
       </div>
@@ -86,12 +86,12 @@ export default function NewEventPage() {
             key={label}
             type="button"
             onClick={() => idx < step && setStep(idx)}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               idx === step
-                ? "border-[#161614] bg-[#161614] text-white"
+                ? "border-[#0e4332] bg-[#0e4332] text-white"
                 : idx < step
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-[#e6e2da] bg-white text-[#5c5b55]"
+                  ? "border-[#0e4332]/25 bg-[#e7efe9] text-[#0e4332]"
+                  : "border-[#d7d2c4] bg-[#fbf9f3] text-[#5d6058]"
             }`}
           >
             <span className="flex h-4 w-4 items-center justify-center rounded-full text-[10px]">
@@ -108,58 +108,58 @@ export default function NewEventPage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#e6e2da] bg-white p-6 sm:p-8">
+      <div className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-6 sm:p-8">
         {step === 0 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Event details</h2>
+            <h2 className="text-lg font-semibold text-[#1a1d1b]">Event details</h2>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Event name</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Event name</label>
               <input
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Ananya & Rohan Wedding"
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Description (optional)</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Description (optional)</label>
               <textarea
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="Welcome message shown on the guest QR landing page"
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Event date</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Event date</label>
                 <input
                   type="date"
                   value={form.event_date}
                   onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Timezone</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Timezone</label>
                 <input
                   type="text"
                   value={form.timezone}
                   onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
                 />
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Studio display name (optional)</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Studio display name (optional)</label>
               <input
                 type="text"
                 value={form.studio_name}
                 onChange={(e) => setForm({ ...form, studio_name: e.target.value })}
                 placeholder="Uses your profile studio name if left blank"
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
               />
             </div>
           </div>
@@ -167,8 +167,8 @@ export default function NewEventPage() {
 
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Guest access mode</h2>
-            <p className="text-sm text-[#5c5b55]">
+            <h2 className="text-lg font-semibold text-[#1a1d1b]">Guest access mode</h2>
+            <p className="text-sm text-[#5d6058]">
               Unlisted links can be forwarded and are not true private authentication. For sensitive
               events, keep private access code enabled.
             </p>
@@ -187,10 +187,10 @@ export default function NewEventPage() {
               ].map((opt) => (
                 <label
                   key={opt.id}
-                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
                     form.access_mode === opt.id
-                      ? "border-[#161614] bg-[#faf9f7]"
-                      : "border-[#e6e2da] hover:bg-[#faf9f7]"
+                      ? "border-[#0e4332] bg-[#e7efe9]/60"
+                      : "border-[#d7d2c4] bg-[#f4f1e8]/50 hover:bg-[#ebe6d9]/60"
                   }`}
                 >
                   <input
@@ -200,11 +200,11 @@ export default function NewEventPage() {
                     onChange={() =>
                       setForm({ ...form, access_mode: opt.id as "private_code" | "unlisted" })
                     }
-                    className="mt-1"
+                    className="mt-1 accent-[#0e4332]"
                   />
                   <div>
-                    <p className="text-sm font-medium">{opt.title}</p>
-                    <p className="mt-0.5 text-xs text-[#5c5b55]">{opt.desc}</p>
+                    <p className="text-sm font-medium text-[#1a1d1b]">{opt.title}</p>
+                    <p className="mt-0.5 text-xs text-[#5d6058]">{opt.desc}</p>
                   </div>
                 </label>
               ))}
@@ -212,15 +212,15 @@ export default function NewEventPage() {
 
             {form.access_mode === "private_code" && (
               <div className="pt-2">
-                <label className="mb-1.5 block text-sm font-medium">Access code (4–32 chars)</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Access code (4–32 chars)</label>
                 <input
                   type="text"
                   value={form.access_code}
                   onChange={(e) => setForm({ ...form, access_code: e.target.value })}
                   placeholder="e.g. AR2026"
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
                 />
-                <p className="mt-1 text-xs text-[#5c5b55]">
+                <p className="mt-1 text-xs text-[#5d6058]">
                   Stored as a salted scrypt hash — never saved in plaintext.
                 </p>
               </div>
@@ -229,8 +229,8 @@ export default function NewEventPage() {
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Gallery & privacy features</h2>
+          <div className="space-y-3">
+            <h2 className="mb-1 text-lg font-semibold text-[#1a1d1b]">Gallery &amp; privacy features</h2>
             {[
               {
                 key: "allow_browse" as const,
@@ -240,7 +240,7 @@ export default function NewEventPage() {
               {
                 key: "allow_face_search" as const,
                 title: 'Enable consent-based "Find my photos"',
-                desc: "Queues background face-index jobs once Phase 4 inference worker is connected.",
+                desc: "Runs free on-device selfie matching inside this event only.",
               },
               {
                 key: "allow_downloads" as const,
@@ -260,17 +260,17 @@ export default function NewEventPage() {
             ].map((item) => (
               <label
                 key={item.key}
-                className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#e6e2da] p-4 hover:bg-[#faf9f7]"
+                className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8]/50 p-4 transition hover:bg-[#ebe6d9]/60"
               >
                 <div>
-                  <p className="text-sm font-medium">{item.title}</p>
-                  <p className="mt-0.5 text-xs text-[#5c5b55]">{item.desc}</p>
+                  <p className="text-sm font-medium text-[#1a1d1b]">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-[#5d6058]">{item.desc}</p>
                 </div>
                 <input
                   type="checkbox"
                   checked={form[item.key]}
                   onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
-                  className="mt-1 h-4 w-4 accent-[#161614]"
+                  className="mt-1 h-4 w-4 accent-[#0e4332]"
                 />
               </label>
             ))}
@@ -279,7 +279,7 @@ export default function NewEventPage() {
 
         {step === 3 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Media source</h2>
+            <h2 className="text-lg font-semibold text-[#1a1d1b]">Media source</h2>
             <div className="space-y-3">
               {[
                 {
@@ -289,8 +289,8 @@ export default function NewEventPage() {
                 },
                 {
                   id: "drive",
-                  title: "Google Drive folder sync (Phase 3)",
-                  desc: "Link an authorized Drive folder after adding Google OAuth credentials.",
+                  title: "Google Drive folder sync",
+                  desc: "Link an authorized Drive folder to pull new photos automatically.",
                 },
                 {
                   id: "both",
@@ -300,10 +300,10 @@ export default function NewEventPage() {
               ].map((opt) => (
                 <label
                   key={opt.id}
-                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
                     form.media_source === opt.id
-                      ? "border-[#161614] bg-[#faf9f7]"
-                      : "border-[#e6e2da] hover:bg-[#faf9f7]"
+                      ? "border-[#0e4332] bg-[#e7efe9]/60"
+                      : "border-[#d7d2c4] bg-[#f4f1e8]/50 hover:bg-[#ebe6d9]/60"
                   }`}
                 >
                   <input
@@ -313,11 +313,11 @@ export default function NewEventPage() {
                     onChange={() =>
                       setForm({ ...form, media_source: opt.id as "direct" | "drive" | "both" })
                     }
-                    className="mt-1"
+                    className="mt-1 accent-[#0e4332]"
                   />
                   <div>
-                    <p className="text-sm font-medium">{opt.title}</p>
-                    <p className="mt-0.5 text-xs text-[#5c5b55]">{opt.desc}</p>
+                    <p className="text-sm font-medium text-[#1a1d1b]">{opt.title}</p>
+                    <p className="mt-0.5 text-xs text-[#5d6058]">{opt.desc}</p>
                   </div>
                 </label>
               ))}
@@ -327,23 +327,23 @@ export default function NewEventPage() {
 
         {step === 4 && (
           <div className="space-y-5">
-            <h2 className="text-lg font-semibold">Retention & launch</h2>
+            <h2 className="text-lg font-semibold text-[#1a1d1b]">Retention &amp; launch</h2>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Event retention (days)</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Event retention (days)</label>
               <input
                 type="number"
                 min={1}
                 max={3650}
                 value={form.retention_days}
                 onChange={(e) => setForm({ ...form, retention_days: Number(e.target.value) || 90 })}
-                className="w-40 rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-40 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
               />
-              <p className="mt-1 text-xs text-[#5c5b55]">
+              <p className="mt-1 text-xs text-[#5d6058]">
                 Expired events automatically stop serving guest galleries.
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#f3f1ec] p-4 text-sm space-y-1.5">
+            <div className="space-y-1.5 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] p-4 text-sm">
               <p><strong>Event:</strong> {form.title} ({form.event_date})</p>
               <p><strong>Access:</strong> {form.access_mode === "private_code" ? "Private access code" : "Unlisted QR link"}</p>
               <p><strong>View all photos:</strong> {form.allow_browse ? "Enabled" : "Disabled"}</p>
@@ -353,12 +353,12 @@ export default function NewEventPage() {
           </div>
         )}
 
-        <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#f0ede6] pt-5">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e1d4] pt-5">
           <button
             type="button"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2da] px-4 py-2 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8]/60 px-4 py-2 text-sm font-medium text-[#1a1d1b] hover:bg-[#ebe6d9] disabled:opacity-40"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
@@ -369,18 +369,18 @@ export default function NewEventPage() {
               type="button"
               disabled={!canAdvance()}
               onClick={() => setStep((s) => s + 1)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0e4332] px-5 py-2 text-sm font-medium text-white hover:bg-[#0a3326] disabled:opacity-40"
             >
               Next
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleCreate(false)}
-                className="rounded-xl border border-[#e6e2da] px-4 py-2 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec] disabled:opacity-50"
+                className="rounded-xl border-[1.5px] border-[#0e4332] px-4 py-2 text-sm font-medium text-[#0e4332] hover:bg-[#0e4332]/5 disabled:opacity-50"
               >
                 Save draft
               </button>
@@ -388,10 +388,10 @@ export default function NewEventPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => handleCreate(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a3326] disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Publish & generate QR
+                Publish &amp; generate QR
               </button>
             </div>
           )}

@@ -59,54 +59,51 @@ function AdminLoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0f1115] px-4 py-12">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#171a21] p-8 text-slate-100 shadow-2xl">
-        <div className="mb-6 flex items-center gap-2.5">
-          <img
-            src="/logo.png"
-            alt="Everframe"
-            className="h-9 w-9 rounded-xl object-cover"
-          />
-          <div>
-            <p className="text-base font-semibold tracking-tight">Everframe Admin</p>
-            <p className="text-[11px] text-slate-400">Restricted operations access</p>
+    <div className="flex min-h-screen items-center justify-center bg-[#0b3326] px-4 py-12">
+      <div className="w-full max-w-sm rounded-2xl border border-[#d7d2c4]/20 bg-[#fbf9f3] p-8 text-[#1a1d1b] shadow-xl">
+        <div className="mb-7 flex items-center gap-3">
+          <img src="/logo.png" alt="Everframe" className="h-9 w-9 rounded-lg object-cover" />
+          <span className="h-6 w-px bg-[#d7d2c4]" aria-hidden="true" />
+          <div className="leading-tight">
+            <p className="text-base font-semibold tracking-tight text-[#0e4332]">Everframe</p>
+            <p className="text-[11px] text-[#5d6058]">Admin Console</p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Admin email</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#1a1d1b]">Admin email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@everframe.app"
-              className="w-full rounded-xl border border-white/10 bg-[#0f1115] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/40"
+              className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Password</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#1a1d1b]">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-white/10 bg-[#0f1115] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/40"
+              className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0f1115] hover:bg-slate-200 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e4332] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0a3326] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Sign in
@@ -114,16 +111,16 @@ function AdminLoginForm() {
         </form>
 
         <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-white/10" />
-          <span className="text-xs text-slate-500">or</span>
-          <div className="h-px flex-1 bg-white/10" />
+          <div className="h-px flex-1 bg-[#d7d2c4]" />
+          <span className="text-xs text-[#5d6058]">or</span>
+          <div className="h-px flex-1 bg-[#d7d2c4]" />
         </div>
 
         <button
           type="button"
           disabled={googleLoading}
           onClick={handleGoogleLogin}
-          className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-[#0e4332] bg-transparent px-4 py-2.5 text-sm font-medium text-[#0e4332] transition hover:bg-[#0e4332]/5 disabled:opacity-60"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -134,7 +131,7 @@ function AdminLoginForm() {
           {googleLoading ? "Redirecting…" : "Continue with Google"}
         </button>
 
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-6 text-center text-[11px] leading-relaxed text-[#5d6058]">
           Public signup is disabled. All administrative actions are audited. Enable MFA in Supabase Auth before production launch.
         </p>
       </div>

@@ -59,31 +59,31 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
     <div className="mx-auto max-w-6xl space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Photographers</h1>
-        <p className="mt-1 text-sm text-[#5a606c]">
+        <p className="mt-1 text-sm text-[#5d6058]">
           Approve, suspend, adjust quotas, and initiate password resets. Passwords and tokens are never visible.
         </p>
       </div>
 
       {message && (
-        <div className="rounded-xl border border-[#e2e5ea] bg-white px-4 py-2.5 text-xs font-medium">
+        <div className="rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium">
           {message}
         </div>
       )}
 
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-[240px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5a606c]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5d6058]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search email, name, or studio…"
-            className="w-full rounded-xl border border-[#e2e5ea] bg-white py-2 pl-9 pr-3 text-sm outline-none"
+            className="w-full rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] py-2 pl-9 pr-3 text-sm outline-none"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-[#e2e5ea] bg-white px-3 py-2 text-sm"
+          className="rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-2 text-sm"
         >
           <option value="all">All statuses</option>
           <option value="active">Active</option>
@@ -92,9 +92,9 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e5ea] bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-[#e2e5ea] bg-[#f6f7f9] text-xs font-medium text-[#5a606c]">
+          <thead className="border-b border-[#d7d2c4] bg-[#f4f1e8] text-xs font-medium text-[#5d6058]">
             <tr>
               <th className="px-4 py-3">Account</th>
               <th className="px-4 py-3">Role / Status</th>
@@ -103,23 +103,23 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#eef0f3]">
+          <tbody className="divide-y divide-[#e6e1d4]">
             {filtered.map((u) => (
               <tr key={u.id}>
                 <td className="px-4 py-3">
                   <p className="font-medium">{u.studio_name || u.display_name || "Unnamed"}</p>
-                  <p className="text-xs text-[#5a606c]">{u.email}</p>
+                  <p className="text-xs text-[#5d6058]">{u.email}</p>
                 </td>
                 <td className="px-4 py-3 text-xs">
-                  <span className="mr-1.5 rounded bg-slate-100 px-2 py-0.5 font-medium capitalize">
+                  <span className="mr-1.5 rounded bg-[#ebe6d9] px-2 py-0.5 font-medium capitalize">
                     {u.role}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 font-medium capitalize ${
                       u.status === "active"
-                        ? "bg-emerald-50 text-emerald-700"
+                        ? "bg-[#e7efe9] text-[#0e4332]"
                         : u.status === "pending"
-                          ? "bg-amber-50 text-amber-800"
+                          ? "bg-[#f5ecd8] text-[#7a5414]"
                           : "bg-rose-50 text-rose-700"
                     }`}
                   >
@@ -137,7 +137,7 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
                         type="button"
                         disabled={busyId === u.id}
                         onClick={() => mutateUser(u.id, { status: "active" }, `Approved ${u.email}`)}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
+                        className="rounded-lg bg-[#0e4332] px-2.5 py-1 font-medium text-white hover:bg-[#0a3326]"
                       >
                         Approve
                       </button>
@@ -165,7 +165,7 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
                         type="button"
                         disabled={busyId === u.id}
                         onClick={() => mutateUser(u.id, { status: "active" }, `Reactivated ${u.email}`)}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700"
+                        className="rounded-lg border border-[#0e4332]/20 bg-[#e7efe9] px-2.5 py-1 font-medium text-[#0e4332]"
                       >
                         Reactivate
                       </button>
@@ -180,7 +180,7 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
                           `Password reset sent to ${u.email}`,
                         )
                       }
-                      className="rounded-lg border border-[#e2e5ea] px-2.5 py-1 font-medium hover:bg-slate-50"
+                      className="rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium hover:bg-[#ebe6d9]"
                     >
                       Reset PW
                     </button>
@@ -190,7 +190,7 @@ export function PhotographersClient({ initialUsers }: { initialUsers: Photograph
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-12 text-center text-sm text-[#5a606c]">
+                <td colSpan={5} className="px-4 py-12 text-center text-sm text-[#5d6058]">
                   No matching accounts found.
                 </td>
               </tr>

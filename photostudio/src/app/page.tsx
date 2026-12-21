@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
-import { ArrowRight, Camera, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, QrCode, ScanFace, ShieldCheck, Sparkles } from "lucide-react";
 
 export default async function HomePage() {
   const profile = await getSessionProfile();
@@ -10,90 +10,99 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-[#161614]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2.5">
+    <div className="min-h-screen bg-[#f4f1e8] text-[#1a1d1b]">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-6 sm:py-6">
+        <div className="flex items-center gap-3">
           <img
             src="/logo.png"
             alt="Everframe"
-            className="h-9 w-9 rounded-xl border border-[#e6e2da] object-cover"
+            className="h-9 w-9 rounded-lg object-cover"
           />
-          <span className="text-lg font-semibold tracking-tight">Everframe Studio</span>
+          <span className="h-6 w-px bg-[#d7d2c4]" aria-hidden="true" />
+          <span className="text-lg font-semibold tracking-tight text-[#0e4332]">Everframe</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/login"
-            className="rounded-lg px-4 py-2 text-sm font-medium text-[#161614] hover:bg-[#efeae1]"
+            className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#0e4332] transition hover:bg-[#ebe6d9]"
           >
             Sign in
           </Link>
           <Link
             href="/signup"
-            className="rounded-lg bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a]"
+            className="rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#0a3326]"
           >
-            Create studio
+            Get started
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 pb-20 pt-14">
+      <main className="mx-auto max-w-6xl px-5 pb-20 pt-10 sm:px-6 sm:pt-16">
         <div className="max-w-2xl">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#e6e2da] bg-white px-3 py-1 text-xs font-medium text-[#5c5b55]">
-            <Sparkles className="h-3.5 w-3.5" />
-            v0.1 Event Delivery Platform
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#d7d2c4] bg-[#fbf9f3] px-3.5 py-1 text-xs font-medium text-[#0e4332]">
+            <Sparkles className="h-3.5 w-3.5 text-[#b68436]" />
+            Event photography delivery
           </p>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl sm:leading-[1.08]">
-            Upload once. Deliver every guest&apos;s favorite moments.
+          <h1 className="text-4xl font-bold tracking-tight text-[#1a1d1b] sm:text-6xl sm:leading-[1.06]">
+            Upload once. Every guest finds their moments.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-[#5c5b55]">
-            Create an event, print a stable QR code, upload photos directly to private edge storage
-            or connect Google Drive, and let guests browse fast mobile galleries with zero app install.
+          <p className="mt-5 text-base leading-relaxed text-[#5d6058] sm:text-lg">
+            Create an event, share a stable QR code, upload directly or connect Google Drive, and
+            let guests browse fast mobile galleries or find themselves with a quick selfie — zero
+            app install required.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#161614] px-5 py-3 text-sm font-medium text-white hover:bg-[#2d2d2a]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e4332] px-6 py-3.5 text-sm font-medium text-white transition hover:bg-[#0a3326]"
             >
-              Start as a photographer
+              Get started free
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e6e2da] bg-white px-5 py-3 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0e4332] bg-transparent px-6 py-3.5 text-sm font-medium text-[#0e4332] transition hover:bg-[#0e4332]/5"
             >
-              Open existing studio
+              Sign in to studio
             </Link>
           </div>
         </div>
 
-        <div className="mt-20 grid gap-5 sm:grid-cols-3">
+        {/* Unified divided feature strip matching the dashboard KPI aesthetic */}
+        <div className="mt-16 grid overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] sm:mt-20 sm:grid-cols-3 sm:divide-x sm:divide-[#d7d2c4]">
           {[
             {
               icon: QrCode,
               title: "Stable event QR codes",
-              desc: "Download high-res PNG or printable PDF flyers. Update photos or details without ever reprinting the code.",
+              desc: "Download high-res PNG or branded printable A4 PDF flyers. Update photos anytime without reprinting.",
             },
             {
-              icon: Camera,
-              title: "Instant optimized previews",
-              desc: "Direct uploads go straight to Cloudflare R2 and automatically generate stripped 320/640/1280px WebP previews.",
+              icon: ScanFace,
+              title: "Private selfie search",
+              desc: "On-device consent-based face matching — raw selfies never leave the guest's phone.",
             },
             {
               icon: ShieldCheck,
               title: "Private by default",
-              desc: "Access-code protection, short-lived signed URLs, optional watermarking, and instant revocation controls.",
+              desc: "Access-code locks, short-lived signed URLs, watermarking, and instant revocation controls.",
             },
-          ].map((item) => (
+          ].map((item, idx) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-[#e6e2da] bg-white p-6"
+              className={`p-6 sm:p-7 ${idx > 0 ? "border-t border-[#d7d2c4] sm:border-t-0" : ""}`}
             >
-              <item.icon className="h-5 w-5 text-[#161614]" />
-              <h2 className="mt-4 text-base font-semibold">{item.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#5c5b55]">{item.desc}</p>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7efe9] text-[#0e4332]">
+                <item.icon className="h-5 w-5" strokeWidth={1.8} />
+              </div>
+              <h2 className="mt-4 text-base font-semibold text-[#1a1d1b]">{item.title}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#5d6058]">{item.desc}</p>
             </div>
           ))}
         </div>
+
+        <p className="mt-14 text-center text-xs text-[#5d6058]">
+          Everframe · Designed for modern wedding &amp; event studios
+        </p>
       </main>
     </div>
   );

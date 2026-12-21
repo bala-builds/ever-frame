@@ -32,31 +32,32 @@ export default async function StudioAnalyticsPage() {
   const totalSearches = rows.filter((r) => r.event_type === "selfie_attempt").length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Studio analytics</h1>
-        <p className="mt-1 text-sm text-[#5c5b55]">
+        <h1 className="text-4xl font-bold tracking-tight text-[#1a1d1b]">Analytics</h1>
+        <p className="mt-1 text-sm text-[#5d6058]">
           Aggregate anonymous metrics across all of your events.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Unified divided KPI strip */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#d7d2c4] overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] sm:grid-cols-4 sm:divide-y-0">
         {[
-          { label: "QR-attributed visits", value: totalQr },
-          { label: "Est. unique sessions", value: totalUnique },
+          { label: "QR visits", value: totalQr },
+          { label: "Est. unique", value: totalUnique },
           { label: "Selfie searches", value: totalSearches },
-          { label: "Downloads requested", value: totalDownloads },
+          { label: "Downloads", value: totalDownloads },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-[#e6e2da] bg-white p-5">
-            <p className="text-xs text-[#5c5b55]">{s.label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{s.value}</p>
+          <div key={s.label} className="px-5 py-4 sm:py-5">
+            <p className="text-xs font-medium text-[#5d6058]">{s.label}</p>
+            <p className="mt-1.5 text-3xl font-bold tracking-tight text-[#1a1d1b]">{s.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e6e2da] bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#e6e2da] bg-[#faf9f7] text-xs font-medium text-[#5c5b55]">
+      <div className="overflow-x-auto rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="border-b border-[#d7d2c4] bg-[#f4f1e8]/70 text-xs font-medium text-[#5d6058]">
             <tr>
               <th className="px-5 py-3">Event</th>
               <th className="px-5 py-3">Date</th>
@@ -66,20 +67,20 @@ export default async function StudioAnalyticsPage() {
               <th className="px-5 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f0ede6]">
+          <tbody className="divide-y divide-[#e6e1d4]">
             {(events ?? []).map((ev) => {
               const evRows = rows.filter((r) => r.event_id === ev.id);
               return (
-                <tr key={ev.id}>
-                  <td className="px-5 py-3 font-medium">{ev.title}</td>
-                  <td className="px-5 py-3 text-xs text-[#5c5b55]">{ev.event_date}</td>
-                  <td className="px-5 py-3">{evRows.filter((r) => r.event_type === "qr_visit").length}</td>
-                  <td className="px-5 py-3">{evRows.filter((r) => r.event_type === "download_request").length}</td>
-                  <td className="px-5 py-3">{evRows.filter((r) => r.event_type === "selfie_attempt").length}</td>
-                  <td className="px-5 py-3 text-right">
+                <tr key={ev.id} className="hover:bg-[#f4f1e8]/50">
+                  <td className="px-5 py-3.5 font-medium text-[#1a1d1b]">{ev.title}</td>
+                  <td className="px-5 py-3.5 text-xs text-[#5d6058]">{ev.event_date}</td>
+                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "qr_visit").length}</td>
+                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "download_request").length}</td>
+                  <td className="px-5 py-3.5">{evRows.filter((r) => r.event_type === "selfie_attempt").length}</td>
+                  <td className="px-5 py-3.5 text-right">
                     <Link
                       href={`/events/${ev.id}?tab=analytics`}
-                      className="text-xs font-medium text-[#161614] hover:underline"
+                      className="text-xs font-semibold text-[#0e4332] hover:underline"
                     >
                       View details
                     </Link>
@@ -89,7 +90,7 @@ export default async function StudioAnalyticsPage() {
             })}
             {(events ?? []).length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-12 text-center text-sm text-[#5c5b55]">
+                <td colSpan={6} className="px-5 py-12 text-center text-sm text-[#5d6058]">
                   Create an event to start tracking guest activity.
                 </td>
               </tr>

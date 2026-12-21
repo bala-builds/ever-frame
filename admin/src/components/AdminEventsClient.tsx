@@ -76,30 +76,30 @@ export function AdminEventsClient({
     <div className="mx-auto max-w-6xl space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Events & media</h1>
-        <p className="mt-1 text-sm text-[#5a606c]">
+        <p className="mt-1 text-sm text-[#5d6058]">
           Moderate event visibility, revoke access immediately, or permanently purge events. All actions are audited.
         </p>
       </div>
 
       {message && (
-        <div className="rounded-xl border border-[#e2e5ea] bg-white px-4 py-2.5 text-xs font-medium">
+        <div className="rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium">
           {message}
         </div>
       )}
 
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5a606c]" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5d6058]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search event title or owner email…"
-          className="w-full rounded-xl border border-[#e2e5ea] bg-white py-2 pl-9 pr-3 text-sm outline-none"
+          className="w-full rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] py-2 pl-9 pr-3 text-sm outline-none"
         />
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e5ea] bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-[#e2e5ea] bg-[#f6f7f9] text-xs font-medium text-[#5a606c]">
+          <thead className="border-b border-[#d7d2c4] bg-[#f4f1e8] text-xs font-medium text-[#5d6058]">
             <tr>
               <th className="px-4 py-3">Event</th>
               <th className="px-4 py-3">Owner</th>
@@ -108,18 +108,18 @@ export function AdminEventsClient({
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#eef0f3]">
+          <tbody className="divide-y divide-[#e6e1d4]">
             {filtered.map((ev) => (
               <tr key={ev.id}>
                 <td className="px-4 py-3">
                   <p className="font-medium">{ev.title}</p>
-                  <p className="text-xs text-[#5a606c]">
+                  <p className="text-xs text-[#5d6058]">
                     {ev.event_date} · {ev.access_mode === "private_code" ? "Private code" : "Unlisted"}
                   </p>
                 </td>
-                <td className="px-4 py-3 text-xs text-[#5a606c]">{ev.owner_email}</td>
+                <td className="px-4 py-3 text-xs text-[#5d6058]">{ev.owner_email}</td>
                 <td className="px-4 py-3 text-xs">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium capitalize">
+                  <span className="rounded-full bg-[#ebe6d9] px-2.5 py-0.5 font-medium capitalize">
                     {ev.status}
                   </span>
                 </td>
@@ -133,7 +133,7 @@ export function AdminEventsClient({
                         onClick={() =>
                           moderate(ev.id, { status: "unpublished" }, `Unpublished "${ev.title}"`)
                         }
-                        className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-medium text-amber-800"
+                        className="rounded-lg border border-[#b68436]/30 bg-[#f5ecd8] px-2.5 py-1 font-medium text-[#7a5414]"
                       >
                         Unpublish
                       </button>
@@ -144,7 +144,7 @@ export function AdminEventsClient({
                         onClick={() =>
                           moderate(ev.id, { status: "published" }, `Published "${ev.title}"`)
                         }
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700"
+                        className="rounded-lg border border-[#0e4332]/20 bg-[#e7efe9] px-2.5 py-1 font-medium text-[#0e4332]"
                       >
                         Publish
                       </button>
@@ -153,7 +153,7 @@ export function AdminEventsClient({
                       href={`${eventBaseUrl.replace(/\/$/, "")}/e/${ev.slug}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-lg border border-[#e2e5ea] px-2.5 py-1 font-medium hover:bg-slate-50"
+                      className="rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium hover:bg-[#ebe6d9]"
                     >
                       Open
                     </a>
@@ -171,7 +171,7 @@ export function AdminEventsClient({
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-12 text-center text-sm text-[#5a606c]">
+                <td colSpan={5} className="px-4 py-12 text-center text-sm text-[#5d6058]">
                   No events found.
                 </td>
               </tr>

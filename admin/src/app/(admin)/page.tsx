@@ -70,13 +70,13 @@ export default async function AdminOverviewPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Platform overview</h1>
-          <p className="mt-1 text-sm text-[#5a606c]">
+          <p className="mt-1 text-sm text-[#5d6058]">
             Global health, accounts, storage, and guest traffic across Everframe.
           </p>
         </div>
         <a
           href="/api/admin/analytics/export"
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-4 py-2 text-xs font-medium hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-4 py-2 text-xs font-medium hover:bg-[#ebe6d9]"
         >
           <Download className="h-3.5 w-3.5" />
           Export aggregate CSV
@@ -84,7 +84,7 @@ export default async function AdminOverviewPage() {
       </div>
 
       {(failedJobs > 0 || (openReports ?? 0) > 0 || pendingUsers > 0) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#b68436]/30 bg-[#f5ecd8] px-4 py-3 text-xs text-[#6e4d18]">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
             Attention needed: {failedJobs} failed job(s), {openReports ?? 0} open removal report(s),{" "}
@@ -98,37 +98,37 @@ export default async function AdminOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-[#e2e5ea] bg-white p-5">
-            <p className="text-xs font-medium text-[#5a606c]">{s.label}</p>
+          <div key={s.label} className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-5">
+            <p className="text-xs font-medium text-[#5d6058]">{s.label}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight">{s.value}</p>
-            <p className="mt-1 text-xs text-[#5a606c]">{s.hint}</p>
+            <p className="mt-1 text-xs text-[#5d6058]">{s.hint}</p>
           </div>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e2e5ea] bg-white">
-        <div className="flex items-center justify-between border-b border-[#e2e5ea] px-5 py-4">
+      <div className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+        <div className="flex items-center justify-between border-b border-[#d7d2c4] px-5 py-4">
           <h2 className="text-sm font-semibold">Recent audit activity</h2>
-          <Link href="/audit" className="text-xs font-medium text-[#111318] hover:underline">
+          <Link href="/audit" className="text-xs font-medium text-[#1a1d1b] hover:underline">
             View full trail
           </Link>
         </div>
-        <div className="divide-y divide-[#eef0f3]">
+        <div className="divide-y divide-[#e6e1d4]">
           {(recentAudit ?? []).map((log) => (
             <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
               <div>
                 <span className="font-semibold">{log.action}</span>
-                <span className="text-[#5a606c]">
+                <span className="text-[#5d6058]">
                   {" "}on {log.target_type} by {log.actor_email || "system"}
                 </span>
               </div>
-              <span className="text-[#5a606c]">
+              <span className="text-[#5d6058]">
                 {new Date(log.created_at).toLocaleString()}
               </span>
             </div>
           ))}
           {(recentAudit ?? []).length === 0 && (
-            <p className="px-5 py-10 text-center text-xs text-[#5a606c]">
+            <p className="px-5 py-10 text-center text-xs text-[#5d6058]">
               No audited admin actions recorded yet.
             </p>
           )}

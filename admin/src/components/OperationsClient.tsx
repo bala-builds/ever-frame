@@ -65,28 +65,28 @@ export function OperationsClient({
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Operations</h1>
-        <p className="mt-1 text-sm text-[#5a606c]">
+        <p className="mt-1 text-sm text-[#5d6058]">
           Monitor processing jobs, Google Drive sync connections, and guest removal requests.
         </p>
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-[#e2e5ea] bg-white px-4 py-2.5 text-xs font-medium">
+        <div className="rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium">
           {msg}
         </div>
       )}
 
       {/* Removal Reports */}
-      <section className="overflow-hidden rounded-2xl border border-[#e2e5ea] bg-white">
-        <div className="border-b border-[#e2e5ea] px-5 py-3.5">
+      <section className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+        <div className="border-b border-[#d7d2c4] px-5 py-3.5">
           <h2 className="text-sm font-semibold">Guest removal & wrong-match reports ({reports.length})</h2>
         </div>
-        <div className="divide-y divide-[#eef0f3]">
+        <div className="divide-y divide-[#e6e1d4]">
           {reports.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
               <div>
                 <p className="font-medium capitalize">{r.request_type.replace("_", " ")} · {r.status}</p>
-                <p className="text-[#5a606c]">{r.reason || "No extra note"} · {new Date(r.created_at).toLocaleString()}</p>
+                <p className="text-[#5d6058]">{r.reason || "No extra note"} · {new Date(r.created_at).toLocaleString()}</p>
               </div>
               {r.status === "open" && (
                 <div className="flex gap-1.5">
@@ -100,7 +100,7 @@ export function OperationsClient({
                   <button
                     type="button"
                     onClick={() => handleReport(r.id, "dismissed", false)}
-                    className="rounded-lg border border-[#e2e5ea] px-2.5 py-1 font-medium"
+                    className="rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium"
                   >
                     Dismiss
                   </button>
@@ -109,56 +109,56 @@ export function OperationsClient({
             </div>
           ))}
           {reports.length === 0 && (
-            <p className="px-5 py-8 text-center text-xs text-[#5a606c]">No removal reports.</p>
+            <p className="px-5 py-8 text-center text-xs text-[#5d6058]">No removal reports.</p>
           )}
         </div>
       </section>
 
       {/* Drive connections */}
-      <section className="overflow-hidden rounded-2xl border border-[#e2e5ea] bg-white">
-        <div className="border-b border-[#e2e5ea] px-5 py-3.5">
+      <section className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+        <div className="border-b border-[#d7d2c4] px-5 py-3.5">
           <h2 className="text-sm font-semibold">Google Drive connections ({driveConnections.length})</h2>
         </div>
-        <div className="divide-y divide-[#eef0f3]">
+        <div className="divide-y divide-[#e6e1d4]">
           {driveConnections.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
               <div>
                 <p className="font-mono font-medium">{d.folder_id}</p>
-                <p className="text-[#5a606c]">
+                <p className="text-[#5d6058]">
                   {d.last_error || `Last sync: ${d.last_synced_at ? new Date(d.last_synced_at).toLocaleString() : "Never"}`}
                 </p>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium capitalize">
+              <span className="rounded-full bg-[#ebe6d9] px-2.5 py-0.5 font-medium capitalize">
                 {d.status.replace("_", " ")}
               </span>
             </div>
           ))}
           {driveConnections.length === 0 && (
-            <p className="px-5 py-8 text-center text-xs text-[#5a606c]">No Drive folders linked yet.</p>
+            <p className="px-5 py-8 text-center text-xs text-[#5d6058]">No Drive folders linked yet.</p>
           )}
         </div>
       </section>
 
       {/* Ingest Jobs */}
-      <section className="overflow-hidden rounded-2xl border border-[#e2e5ea] bg-white">
-        <div className="border-b border-[#e2e5ea] px-5 py-3.5">
+      <section className="overflow-hidden rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3]">
+        <div className="border-b border-[#d7d2c4] px-5 py-3.5">
           <h2 className="text-sm font-semibold">Processing queue ({jobs.length})</h2>
         </div>
-        <div className="divide-y divide-[#eef0f3]">
+        <div className="divide-y divide-[#e6e1d4]">
           {jobs.map((j) => (
             <div key={j.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
               <div>
                 <p className="font-medium">{j.job_type} ({j.source}) · attempts: {j.attempts}</p>
-                <p className="text-[#5a606c]">{j.sanitized_error || new Date(j.created_at).toLocaleString()}</p>
+                <p className="text-[#5d6058]">{j.sanitized_error || new Date(j.created_at).toLocaleString()}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span
                   className={`rounded-full px-2.5 py-0.5 font-medium capitalize ${
                     j.state === "completed"
-                      ? "bg-emerald-50 text-emerald-700"
+                      ? "bg-[#e7efe9] text-[#0e4332]"
                       : j.state === "failed" || j.state === "dead_letter"
                         ? "bg-rose-50 text-rose-700"
-                        : "bg-slate-100 text-slate-700"
+                        : "bg-[#ebe6d9] text-[#4c4f48]"
                   }`}
                 >
                   {j.state}
@@ -167,7 +167,7 @@ export function OperationsClient({
                   <button
                     type="button"
                     onClick={() => retryJob(j.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#e2e5ea] px-2.5 py-1 font-medium hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#d7d2c4] px-2.5 py-1 font-medium hover:bg-[#ebe6d9]"
                   >
                     <RefreshCw className="h-3 w-3" />
                     Retry
@@ -177,7 +177,7 @@ export function OperationsClient({
             </div>
           ))}
           {jobs.length === 0 && (
-            <p className="px-5 py-8 text-center text-xs text-[#5a606c]">Queue is empty.</p>
+            <p className="px-5 py-8 text-center text-xs text-[#5d6058]">Queue is empty.</p>
           )}
         </div>
       </section>

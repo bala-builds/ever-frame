@@ -5,9 +5,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await requireAdminPage();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f7f9] lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-[#f4f1e8] lg:flex-row">
       <AdminSidebar email={admin.email} />
-      <main className="flex-1 overflow-x-hidden px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+      <main className="flex-1 overflow-x-hidden px-4 pb-24 pt-5 sm:px-8 lg:py-8 lg:pb-10">
+        {children}
+      </main>
     </div>
   );
 }

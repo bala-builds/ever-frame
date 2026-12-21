@@ -50,5 +50,12 @@ export default async function EventsPage() {
     visit_count: visitCounts[e.id] ?? 0,
   }));
 
-  return <EventsClient initialEvents={enriched} eventBaseUrl={env.publicEventBaseUrl} />;
+  return (
+    <EventsClient
+      initialEvents={enriched}
+      eventBaseUrl={env.publicEventBaseUrl}
+      storageUsedBytes={Number(profile.storage_used_bytes ?? 0)}
+      storageQuotaBytes={Number(profile.storage_quota_bytes ?? 10737418240)}
+    />
+  );
 }

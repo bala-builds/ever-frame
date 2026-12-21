@@ -61,35 +61,36 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#faf9f7] px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-[#e6e2da] bg-white p-8 shadow-sm">
-        <Link href="/" className="mb-6 flex items-center gap-2.5">
+    <div className="flex min-h-screen items-center justify-center bg-[#f4f1e8] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-7 sm:p-8">
+        <Link href="/" className="mb-7 flex items-center gap-3">
           <img
             src="/logo.png"
             alt="Everframe"
-            className="h-9 w-9 rounded-xl border border-[#e6e2da] object-cover"
+            className="h-9 w-9 rounded-lg object-cover"
           />
-          <span className="text-lg font-semibold tracking-tight">Everframe Studio</span>
+          <span className="h-6 w-px bg-[#d7d2c4]" aria-hidden="true" />
+          <span className="text-lg font-semibold tracking-tight text-[#0e4332]">Everframe</span>
         </Link>
 
         {done ? (
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Check your inbox</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#5c5b55]">
-              We sent a verification link to <strong>{email}</strong>. Click the link to activate
+            <h1 className="text-2xl font-bold tracking-tight text-[#1a1d1b]">Check your inbox</h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#5d6058]">
+              We sent a verification link to <strong className="text-[#1a1d1b]">{email}</strong>. Click the link to activate
               your photographer studio and start creating events.
             </p>
             <Link
               href="/login"
-              className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#161614] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#2d2d2a]"
+              className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#0e4332] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#0a3326]"
             >
               Go to sign in
             </Link>
           </div>
         ) : (
           <>
-            <h1 className="text-2xl font-semibold tracking-tight">Create your studio</h1>
-            <p className="mt-1 text-sm text-[#5c5b55]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#1a1d1b]">Create your studio</h1>
+            <p className="mt-1 text-sm text-[#5d6058]">
               Register as a photographer to create event galleries and QR codes.
             </p>
 
@@ -101,43 +102,43 @@ export default function SignupPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Your name</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Your name</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Aarav Mehta"
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Studio name</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Studio name</label>
                 <input
                   type="text"
                   required
                   value={studioName}
                   onChange={(e) => setStudioName(e.target.value)}
                   placeholder="Mehta Photography"
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Email</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Email</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="studio@example.com"
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Password</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Password</label>
                 <input
                   type="password"
                   required
@@ -145,14 +146,14 @@ export default function SignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                  className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#161614] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e4332] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#0a3326] disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create account
@@ -160,16 +161,16 @@ export default function SignupPage() {
             </form>
 
             <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#e6e2da]" />
-              <span className="text-xs text-[#5c5b55]">or</span>
-              <div className="h-px flex-1 bg-[#e6e2da]" />
+              <div className="h-px flex-1 bg-[#d7d2c4]" />
+              <span className="text-xs text-[#5d6058]">or</span>
+              <div className="h-px flex-1 bg-[#d7d2c4]" />
             </div>
 
             <button
               type="button"
               disabled={googleLoading}
               onClick={handleGoogleSignup}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#e6e2da] bg-white px-4 py-2.5 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-[#0e4332] bg-transparent px-4 py-2.5 text-sm font-medium text-[#0e4332] transition hover:bg-[#0e4332]/5 disabled:opacity-60"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -179,13 +180,13 @@ export default function SignupPage() {
               </svg>
               {googleLoading ? "Redirecting…" : "Sign up with Google"}
             </button>
-            <p className="mt-2 text-center text-[11px] text-[#5c5b55]">
+            <p className="mt-2.5 text-center text-[11px] text-[#5d6058]">
               Google sign-up is separate from connecting an event&apos;s Drive folder.
             </p>
 
-            <p className="mt-6 text-center text-sm text-[#5c5b55]">
+            <p className="mt-6 text-center text-sm text-[#5d6058]">
               Already have an account?{" "}
-              <Link href="/login" className="font-medium text-[#161614] hover:underline">
+              <Link href="/login" className="font-medium text-[#0e4332] hover:underline">
                 Sign in
               </Link>
             </p>

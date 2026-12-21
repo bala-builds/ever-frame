@@ -25,13 +25,13 @@ export default async function GuestEventPage({
   const available = isEventAccessible(event);
   if (!available.ok) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#faf9f7] px-6 text-center">
-        <div className="max-w-sm rounded-3xl border border-[#e6e2da] bg-white p-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5b55]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f1e8] px-6 text-center">
+        <div className="max-w-sm rounded-3xl border border-[#d7d2c4] bg-[#fbf9f3] p-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#5d6058]">
             {event.studio_name || "Everframe"}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">{event.title}</h1>
-          <p className="mt-3 text-sm text-[#5c5b55]">{available.reason}</p>
+          <p className="mt-3 text-sm text-[#5d6058]">{available.reason}</p>
         </div>
       </div>
     );

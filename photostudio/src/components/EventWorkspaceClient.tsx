@@ -583,18 +583,18 @@ export function EventWorkspaceClient({
         <div>
           <Link
             href="/events"
-            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5b55] hover:text-[#161614]"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#5d6058] hover:text-[#0e4332]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             All events
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight">{event.title}</h1>
-            <span className="rounded-full border border-[#e6e2da] bg-white px-2.5 py-0.5 text-xs font-medium capitalize text-[#5c5b55]">
+            <span className="rounded-full border border-[#d7d2c4] bg-[#fbf9f3] px-2.5 py-0.5 text-xs font-medium capitalize text-[#5d6058]">
               {event.status}
             </span>
           </div>
-          <p className="mt-1 text-xs text-[#5c5b55]">
+          <p className="mt-1 text-xs text-[#5d6058]">
             {event.event_date} · {event.access_mode === "private_code" ? "Private code" : "Unlisted link"} · {photos.length} photos loaded
           </p>
         </div>
@@ -603,7 +603,7 @@ export function EventWorkspaceClient({
           href={directUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2da] bg-white px-3.5 py-2 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-3.5 py-2 text-sm font-medium text-[#0e4332] hover:bg-[#ebe6d9]"
         >
           <ExternalLink className="h-4 w-4" />
           Open guest site
@@ -611,7 +611,7 @@ export function EventWorkspaceClient({
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto border-b border-[#e6e2da]">
+      <div className="flex gap-1 overflow-x-auto border-b border-[#d7d2c4]">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -619,8 +619,8 @@ export function EventWorkspaceClient({
             onClick={() => setTab(t.id)}
             className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               tab === t.id
-                ? "border-[#161614] text-[#161614]"
-                : "border-transparent text-[#5c5b55] hover:text-[#161614]"
+                ? "border-[#0e4332] text-[#0e4332]"
+                : "border-transparent text-[#5d6058] hover:text-[#0e4332]"
             }`}
           >
             <t.icon className="h-4 w-4" />
@@ -645,18 +645,18 @@ export function EventWorkspaceClient({
             }}
             className={`rounded-2xl border-2 border-dashed p-8 text-center transition ${
               dragging
-                ? "border-[#161614] bg-[#f3f1ec]"
-                : "border-[#d7d2c8] bg-white hover:border-[#a8a296]"
+                ? "border-[#0e4332] bg-[#ebe6d9]"
+                : "border-[#c8c2b2] bg-[#fbf9f3] hover:border-[#0e4332]"
             }`}
           >
-            <Upload className="mx-auto h-7 w-7 text-[#161614]" />
+            <Upload className="mx-auto h-7 w-7 text-[#0e4332]" />
             <p className="mt-3 text-sm font-medium">
               Drag & drop JPEG, PNG, or WebP images here
             </p>
-            <p className="mt-1 text-xs text-[#5c5b55]">
+            <p className="mt-1 text-xs text-[#5d6058]">
               Direct upload to Cloudflare R2 · Auto SHA-256 deduplication · Strips EXIF & builds 320/640/1280px WebP previews
             </p>
-            <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a]">
+            <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a3326]">
               Select photos
               <input
                 type="file"
@@ -669,15 +669,15 @@ export function EventWorkspaceClient({
           </div>
 
           {uploads.length > 0 && (
-            <div className="rounded-2xl border border-[#e6e2da] bg-white p-4">
+            <div className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#5c5b55]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#5d6058]">
                   Upload queue ({uploads.length})
                 </p>
                 <button
                   type="button"
                   onClick={() => setUploads([])}
-                  className="text-xs text-[#5c5b55] hover:text-[#161614]"
+                  className="text-xs text-[#5d6058] hover:text-[#0e4332]"
                 >
                   Clear
                 </button>
@@ -686,11 +686,11 @@ export function EventWorkspaceClient({
                 {uploads.map((u) => (
                   <div
                     key={u.localId}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-[#faf9f7] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-[#f4f1e8] px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{u.file.name}</p>
-                      <p className="text-[#5c5b55]">
+                      <p className="text-[#5d6058]">
                         {formatBytes(u.file.size)} {u.message ? `· ${u.message}` : ""}
                       </p>
                     </div>
@@ -699,7 +699,7 @@ export function EventWorkspaceClient({
                         <button
                           type="button"
                           onClick={() => processUploadTask(u)}
-                          className="rounded border border-[#e6e2da] bg-white px-2 py-0.5 text-[11px] font-medium hover:bg-[#f3f1ec]"
+                          className="rounded border border-[#d7d2c4] bg-[#fbf9f3] px-2 py-0.5 text-[11px] font-medium hover:bg-[#ebe6d9]"
                         >
                           Retry
                         </button>
@@ -707,11 +707,11 @@ export function EventWorkspaceClient({
                       <span
                         className={`rounded-full px-2 py-0.5 font-medium capitalize ${
                           u.status === "done"
-                            ? "bg-emerald-50 text-emerald-700"
+                            ? "bg-[#e7efe9] text-[#0e4332]"
                             : u.status === "error"
                               ? "bg-rose-50 text-rose-700"
                               : u.status === "duplicate"
-                                ? "bg-amber-50 text-amber-700"
+                                ? "bg-[#f5ecd8] text-amber-700"
                                 : "bg-stone-100 text-stone-700"
                         }`}
                       >
@@ -729,7 +729,7 @@ export function EventWorkspaceClient({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#e6e2da] bg-white px-3 py-1.5 text-xs outline-none"
+                className="rounded-lg border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-1.5 text-xs outline-none"
               >
                 <option value="all">All statuses</option>
                 <option value="visible">Visible</option>
@@ -740,7 +740,7 @@ export function EventWorkspaceClient({
               <select
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value)}
-                className="rounded-lg border border-[#e6e2da] bg-white px-3 py-1.5 text-xs outline-none"
+                className="rounded-lg border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-1.5 text-xs outline-none"
               >
                 <option value="all">All sources</option>
                 <option value="direct">Direct upload</option>
@@ -753,7 +753,7 @@ export function EventWorkspaceClient({
                   type="button"
                   disabled={indexingFaces}
                   onClick={handleRunFaceIndex}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6e2da] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[#f3f1ec] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium hover:bg-[#ebe6d9] disabled:opacity-50"
                 >
                   {indexingFaces && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   Index faces
@@ -762,7 +762,7 @@ export function EventWorkspaceClient({
               <button
                 type="button"
                 onClick={loadPhotos}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6e2da] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[#f3f1ec]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium hover:bg-[#ebe6d9]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Refresh
@@ -770,15 +770,15 @@ export function EventWorkspaceClient({
             </div>
           </div>
           {faceMsg && (
-            <p className="text-xs text-[#5c5b55]">{faceMsg}</p>
+            <p className="text-xs text-[#5d6058]">{faceMsg}</p>
           )}
 
           {photosLoading ? (
-            <div className="flex items-center justify-center py-16 text-sm text-[#5c5b55]">
+            <div className="flex items-center justify-center py-16 text-sm text-[#5d6058]">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading gallery…
             </div>
           ) : photos.length === 0 ? (
-            <div className="rounded-2xl border border-[#e6e2da] bg-white py-16 text-center text-sm text-[#5c5b55]">
+            <div className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] py-16 text-center text-sm text-[#5d6058]">
               No photos in this event yet. Upload a batch above to see instant previews.
             </div>
           ) : (
@@ -786,9 +786,9 @@ export function EventWorkspaceClient({
               {photos.map((photo) => (
                 <div
                   key={photo.id}
-                  className="group relative overflow-hidden rounded-xl border border-[#e6e2da] bg-white"
+                  className="group relative overflow-hidden rounded-xl border border-[#d7d2c4] bg-[#fbf9f3]"
                 >
-                  <div className="aspect-[4/3] bg-[#f3f1ec]">
+                  <div className="aspect-[4/3] bg-[#ebe6d9]">
                     {photo.thumb_url ? (
                       <img
                         src={photo.thumb_url}
@@ -797,14 +797,14 @@ export function EventWorkspaceClient({
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-[#5c5b55]">
+                      <div className="flex h-full items-center justify-center text-xs text-[#5d6058]">
                         {photo.status}
                       </div>
                     )}
                   </div>
                   <div className="p-2.5">
                     <p className="truncate text-xs font-medium">{photo.original_filename}</p>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-[#5c5b55]">
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-[#5d6058]">
                       <span className="capitalize">
                         {photo.status}
                         {photo.status === "searchable" && typeof photo.face_count === "number"
@@ -820,7 +820,7 @@ export function EventWorkspaceClient({
                       onClick={() => setCover(photo.id)}
                       title="Set as cover"
                       className={`rounded-lg p-1.5 backdrop-blur ${
-                        photo.is_cover ? "bg-amber-400 text-[#161614]" : "bg-black/60 text-white"
+                        photo.is_cover ? "bg-amber-400 text-[#0e4332]" : "bg-black/60 text-white"
                       }`}
                     >
                       <Star className="h-3.5 w-3.5" />
@@ -835,7 +835,7 @@ export function EventWorkspaceClient({
                     </button>
                   </div>
                   {photo.is_cover && (
-                    <span className="absolute left-2 top-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold">
+                    <span className="absolute left-2 top-2 rounded-md bg-[#fbf9f3]/95 px-1.5 py-0.5 text-[10px] font-semibold">
                       Cover
                     </span>
                   )}
@@ -849,26 +849,26 @@ export function EventWorkspaceClient({
       {/* Share & QR */}
       {tab === "qr" && (
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="flex flex-col items-center rounded-2xl border border-[#e6e2da] bg-white p-8 text-center">
+          <div className="flex flex-col items-center rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-8 text-center">
             <img
               key={event.qr_token}
               src={`/api/events/${event.id}/qr?format=png&v=${event.qr_token}`}
               alt="Event QR Code"
-              className="h-60 w-60 rounded-xl border border-[#e6e2da] p-2"
+              className="h-60 w-60 rounded-xl border border-[#d7d2c4] p-2"
             />
             <p className="mt-4 text-sm font-semibold">{event.title}</p>
-            <p className="mt-1 break-all text-xs text-[#5c5b55]">{qrUrl}</p>
+            <p className="mt-1 break-all text-xs text-[#5d6058]">{qrUrl}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <a
                 href={`/api/events/${event.id}/qr?format=png`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#161614] px-4 py-2 text-xs font-medium text-white hover:bg-[#2d2d2a]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0e4332] px-4 py-2 text-xs font-medium text-white hover:bg-[#0a3326]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download PNG
               </a>
               <a
                 href={`/api/events/${event.id}/qr?format=pdf`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2da] px-4 py-2 text-xs font-medium text-[#161614] hover:bg-[#f3f1ec]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#d7d2c4] px-4 py-2 text-xs font-medium text-[#0e4332] hover:bg-[#ebe6d9]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Printable PDF
@@ -876,22 +876,22 @@ export function EventWorkspaceClient({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-[#e6e2da] bg-white p-6">
+          <div className="space-y-4 rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-6">
             <h2 className="text-base font-semibold">Event links & revocation</h2>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#5c5b55]">
+              <label className="mb-1 block text-xs font-medium text-[#5d6058]">
                 QR-attributed link (printed inside QR)
               </label>
               <div className="flex gap-2">
                 <input
                   readOnly
                   value={qrUrl}
-                  className="flex-1 rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-xs"
+                  className="flex-1 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => copyText("qr", qrUrl)}
-                  className="rounded-xl border border-[#e6e2da] px-3 py-2 text-xs font-medium hover:bg-[#f3f1ec]"
+                  className="rounded-xl border border-[#d7d2c4] px-3 py-2 text-xs font-medium hover:bg-[#ebe6d9]"
                 >
                   {copiedKey === "qr" ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -899,26 +899,26 @@ export function EventWorkspaceClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#5c5b55]">
+              <label className="mb-1 block text-xs font-medium text-[#5d6058]">
                 Direct event URL
               </label>
               <div className="flex gap-2">
                 <input
                   readOnly
                   value={directUrl}
-                  className="flex-1 rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-xs"
+                  className="flex-1 rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => copyText("direct", directUrl)}
-                  className="rounded-xl border border-[#e6e2da] px-3 py-2 text-xs font-medium hover:bg-[#f3f1ec]"
+                  className="rounded-xl border border-[#d7d2c4] px-3 py-2 text-xs font-medium hover:bg-[#ebe6d9]"
                 >
                   {copiedKey === "direct" ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#f3f1ec] p-4 text-xs text-[#5c5b55]">
+            <div className="rounded-xl bg-[#ebe6d9] p-4 text-xs text-[#5d6058]">
               The QR stays valid even when you edit details or upload new photos. If the printed
               code is compromised, rotating it immediately invalidates old QR links and active guest sessions.
             </div>
@@ -938,25 +938,25 @@ export function EventWorkspaceClient({
 
       {/* Google Drive (Phase 3 ready) */}
       {tab === "drive" && (
-        <div className="max-w-2xl space-y-5 rounded-2xl border border-[#e6e2da] bg-white p-6">
+        <div className="max-w-2xl space-y-5 rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold">Google Drive folder sync</h2>
-              <p className="mt-1 text-xs text-[#5c5b55]">
+              <p className="mt-1 text-xs text-[#5d6058]">
                 Paste an event folder link to save it. Drive is an ingestion source only—guest thumbnails are always served from Cloudflare R2.
               </p>
             </div>
-            <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
+            <span className="shrink-0 rounded-full border border-[#b68436]/30 bg-[#f5ecd8] px-2.5 py-0.5 text-[11px] font-medium text-[#7a5414]">
               {driveOAuthConfigured ? "OAuth ready" : "Phase 3 pending OAuth"}
             </span>
           </div>
 
           {!driveOAuthConfigured && (
-            <div className="rounded-xl border border-[#e6e2da] bg-[#faf9f7] p-3.5 text-xs text-[#5c5b55]">
-              Add <code className="font-mono text-[#161614]">GOOGLE_CLIENT_ID</code>,{" "}
-              <code className="font-mono text-[#161614]">GOOGLE_CLIENT_SECRET</code>, and{" "}
-              <code className="font-mono text-[#161614]">GOOGLE_REDIRECT_URI</code> to your root{" "}
-              <code className="font-mono text-[#161614]">.env</code> to enable live Drive authorization and webhook sync.
+            <div className="rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] p-3.5 text-xs text-[#5d6058]">
+              Add <code className="font-mono text-[#0e4332]">GOOGLE_CLIENT_ID</code>,{" "}
+              <code className="font-mono text-[#0e4332]">GOOGLE_CLIENT_SECRET</code>, and{" "}
+              <code className="font-mono text-[#0e4332]">GOOGLE_REDIRECT_URI</code> to your root{" "}
+              <code className="font-mono text-[#0e4332]">.env</code> to enable live Drive authorization and webhook sync.
             </div>
           )}
 
@@ -969,7 +969,7 @@ export function EventWorkspaceClient({
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
                 placeholder="https://drive.google.com/drive/folders/1AbCdEf..."
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm outline-none focus:border-[#0e4332]"
               />
             </div>
 
@@ -978,18 +978,18 @@ export function EventWorkspaceClient({
                 type="checkbox"
                 checked={includeNested}
                 onChange={(e) => setIncludeNested(e.target.checked)}
-                className="h-4 w-4 accent-[#161614]"
+                className="h-4 w-4 accent-[#0e4332]"
               />
               Include nested subfolders
             </label>
 
-            {driveMsg && <p className="text-xs text-[#5c5b55]">{driveMsg}</p>}
+            {driveMsg && <p className="text-xs text-[#5d6058]">{driveMsg}</p>}
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
                 disabled={driveSaving}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#e6e2da] bg-white px-4 py-2 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-4 py-2 text-sm font-medium text-[#0e4332] hover:bg-[#ebe6d9] disabled:opacity-50"
               >
                 <FolderSync className="h-4 w-4" />
                 Save folder
@@ -1000,7 +1000,7 @@ export function EventWorkspaceClient({
                   type="button"
                   disabled={driveConnecting}
                   onClick={handleConnectDrive}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a3326] disabled:opacity-50"
                 >
                   {driveConnecting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {driveConn.status === "connected" || driveConn.status === "syncing"
@@ -1014,7 +1014,7 @@ export function EventWorkspaceClient({
                   type="button"
                   disabled={driveSyncing}
                   onClick={handleSyncDrive}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a3326] disabled:opacity-50"
                 >
                   {driveSyncing ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1028,25 +1028,25 @@ export function EventWorkspaceClient({
           </form>
 
           {driveConn && (
-            <div className="space-y-3 border-t border-[#f0ede6] pt-4 text-xs text-[#5c5b55]">
+            <div className="space-y-3 border-t border-[#e6e1d4] pt-4 text-xs text-[#5d6058]">
               <div className="space-y-1">
                 <p><strong>Folder ID:</strong> <span className="font-mono">{driveConn.folder_id}</span></p>
-                <p><strong>Status:</strong> <span className="font-medium capitalize text-[#161614]">{driveConn.status.replace("_", " ")}</span></p>
+                <p><strong>Status:</strong> <span className="font-medium capitalize text-[#0e4332]">{driveConn.status.replace("_", " ")}</span></p>
                 <p><strong>Drive photos imported:</strong> {driveConn.file_count_discovered ?? 0}</p>
                 <p><strong>Last sync:</strong> {driveConn.last_synced_at ? new Date(driveConn.last_synced_at).toLocaleString() : "Never"}</p>
                 {event.allow_face_search && (
-                  <p className="text-[#5c5b55]">
+                  <p className="text-[#5d6058]">
                     <strong>Face indexing:</strong> Runs free in your browser automatically after uploads/Sync now. Keep this event tab open while indexing; photos synced while away will index next time you open this tab.
                   </p>
                 )}
                 {driveConn.last_error && (
-                  <p className="text-amber-800"><strong>Note:</strong> {driveConn.last_error}</p>
+                  <p className="text-[#7a5414]"><strong>Note:</strong> {driveConn.last_error}</p>
                 )}
               </div>
 
               {driveConn.status !== "disconnected" && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#faf9f7] p-3">
-                  <label className="flex items-center gap-2 text-xs text-[#5c5b55]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f4f1e8] p-3">
+                  <label className="flex items-center gap-2 text-xs text-[#5d6058]">
                     <input
                       type="checkbox"
                       checked={removeImportedOnDisconnect}
@@ -1075,14 +1075,14 @@ export function EventWorkspaceClient({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold">Guest removal & wrong-match requests</h2>
-              <p className="text-xs text-[#5c5b55]">
+              <p className="text-xs text-[#5d6058]">
                 Review requests submitted by guests from the event microsite. Removing a photo purges its R2 files and face embeddings.
               </p>
             </div>
             <button
               type="button"
               onClick={loadReports}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6e2da] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[#f3f1ec]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d2c4] bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium hover:bg-[#ebe6d9]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -1090,17 +1090,17 @@ export function EventWorkspaceClient({
           </div>
 
           {reportActionMsg && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+            <div className="rounded-xl border border-[#0e4332]/20 bg-[#e7efe9] px-4 py-2.5 text-xs text-[#0e4332]">
               {reportActionMsg}
             </div>
           )}
 
           {reportsLoading ? (
-            <div className="flex items-center justify-center py-12 text-sm text-[#5c5b55]">
+            <div className="flex items-center justify-center py-12 text-sm text-[#5d6058]">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading requests…
             </div>
           ) : reports.length === 0 ? (
-            <div className="rounded-2xl border border-[#e6e2da] bg-white py-16 text-center text-sm text-[#5c5b55]">
+            <div className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] py-16 text-center text-sm text-[#5d6058]">
               No removal or wrong-match requests for this event.
             </div>
           ) : (
@@ -1108,10 +1108,10 @@ export function EventWorkspaceClient({
               {reports.map((r) => (
                 <div
                   key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e6e2da] bg-white p-4"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-4"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="h-14 w-16 overflow-hidden rounded-lg bg-[#f3f1ec]">
+                    <div className="h-14 w-16 overflow-hidden rounded-lg bg-[#ebe6d9]">
                       {r.photo_thumb_url && (
                         <img
                           src={r.photo_thumb_url}
@@ -1121,13 +1121,13 @@ export function EventWorkspaceClient({
                       )}
                     </div>
                     <div className="text-xs">
-                      <p className="font-semibold capitalize text-[#161614]">
+                      <p className="font-semibold capitalize text-[#0e4332]">
                         {r.request_type.replace("_", " ")} ·{" "}
-                        <span className="font-normal text-[#5c5b55]">{r.status}</span>
+                        <span className="font-normal text-[#5d6058]">{r.status}</span>
                       </p>
-                      <p className="text-[#5c5b55]">{r.photo_filename}</p>
-                      {r.reason && <p className="mt-0.5 text-[#5c5b55]">{r.reason}</p>}
-                      <p className="mt-0.5 text-[11px] text-[#8f8c83]">
+                      <p className="text-[#5d6058]">{r.photo_filename}</p>
+                      {r.reason && <p className="mt-0.5 text-[#5d6058]">{r.reason}</p>}
+                      <p className="mt-0.5 text-[11px] text-[#7a7c73]">
                         {new Date(r.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -1144,7 +1144,7 @@ export function EventWorkspaceClient({
                       <button
                         type="button"
                         onClick={() => handleReportDecision(r.id, "dismissed", false)}
-                        className="rounded-lg border border-[#e6e2da] px-3 py-1.5 text-xs font-medium hover:bg-[#f3f1ec]"
+                        className="rounded-lg border border-[#d7d2c4] px-3 py-1.5 text-xs font-medium hover:bg-[#ebe6d9]"
                       >
                         Dismiss
                       </button>
@@ -1163,13 +1163,13 @@ export function EventWorkspaceClient({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold">Anonymous event analytics</h2>
-              <p className="text-xs text-[#5c5b55]">
+              <p className="text-xs text-[#5d6058]">
                 No selfies or biometric records are stored. Unique sessions are estimates from privacy-first tokens.
               </p>
             </div>
             <a
               href={`/api/events/${event.id}/analytics?format=csv`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2da] bg-white px-3.5 py-2 text-xs font-medium hover:bg-[#f3f1ec]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d7d2c4] bg-[#fbf9f3] px-3.5 py-2 text-xs font-medium hover:bg-[#ebe6d9]"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
@@ -1187,8 +1187,8 @@ export function EventWorkspaceClient({
               { label: "Selfie completions", value: analytics?.selfie_completes ?? 0 },
               { label: "Zero-match searches", value: analytics?.selfie_zero_matches ?? 0 },
             ].map((s) => (
-              <div key={s.label} className="rounded-2xl border border-[#e6e2da] bg-white p-5">
-                <p className="text-xs text-[#5c5b55]">{s.label}</p>
+              <div key={s.label} className="rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-5">
+                <p className="text-xs text-[#5d6058]">{s.label}</p>
                 <p className="mt-2 text-2xl font-semibold tracking-tight">{s.value}</p>
               </div>
             ))}
@@ -1198,7 +1198,7 @@ export function EventWorkspaceClient({
 
       {/* Settings */}
       {tab === "settings" && (
-        <form onSubmit={handleSaveSettings} className="max-w-2xl space-y-5 rounded-2xl border border-[#e6e2da] bg-white p-6">
+        <form onSubmit={handleSaveSettings} className="max-w-2xl space-y-5 rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-6">
           <h2 className="text-base font-semibold">Event settings</h2>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1208,7 +1208,7 @@ export function EventWorkspaceClient({
                 type="text"
                 value={settingsForm.title}
                 onChange={(e) => setSettingsForm({ ...settingsForm, title: e.target.value })}
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1221,7 +1221,7 @@ export function EventWorkspaceClient({
                     status: e.target.value as SafeEvent["status"],
                   })
                 }
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-sm"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -1242,7 +1242,7 @@ export function EventWorkspaceClient({
                     access_mode: e.target.value as "unlisted" | "private_code",
                   })
                 }
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-sm"
               >
                 <option value="private_code">Private access code</option>
                 <option value="unlisted">Unlisted QR link</option>
@@ -1257,7 +1257,7 @@ export function EventWorkspaceClient({
                 value={settingsForm.new_access_code}
                 onChange={(e) => setSettingsForm({ ...settingsForm, new_access_code: e.target.value })}
                 placeholder={event.has_access_code ? "Leave blank to keep existing" : "Enter 4–32 chars"}
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1275,20 +1275,20 @@ export function EventWorkspaceClient({
                   type="checkbox"
                   checked={settingsForm[item.key]}
                   onChange={(e) => setSettingsForm({ ...settingsForm, [item.key]: e.target.checked })}
-                  className="h-4 w-4 accent-[#161614]"
+                  className="h-4 w-4 accent-[#0e4332]"
                 />
                 {item.label}
               </label>
             ))}
           </div>
 
-          {settingsMsg && <p className="text-xs text-emerald-700">{settingsMsg}</p>}
+          {settingsMsg && <p className="text-xs text-[#0e4332]">{settingsMsg}</p>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ede6] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e1d4] pt-4">
             <button
               type="submit"
               disabled={savingSettings}
-              className="rounded-xl bg-[#161614] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-50"
+              className="rounded-xl bg-[#0e4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a3326] disabled:opacity-50"
             >
               {savingSettings ? "Saving…" : "Save settings"}
             </button>

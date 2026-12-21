@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2 } from "lucide-react";
-import { Suspense } from "react";
 
 function LoginForm() {
   const router = useRouter();
@@ -66,21 +65,22 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#faf9f7] px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-[#e6e2da] bg-white p-8 shadow-sm">
-        <Link href="/" className="mb-6 flex items-center gap-2.5">
+    <div className="flex min-h-screen items-center justify-center bg-[#f4f1e8] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-[#d7d2c4] bg-[#fbf9f3] p-7 sm:p-8">
+        <Link href="/" className="mb-7 flex items-center gap-3">
           <img
             src="/logo.png"
             alt="Everframe"
-            className="h-9 w-9 rounded-xl border border-[#e6e2da] object-cover"
+            className="h-9 w-9 rounded-lg object-cover"
           />
-          <span className="text-lg font-semibold tracking-tight">Everframe Studio</span>
+          <span className="h-6 w-px bg-[#d7d2c4]" aria-hidden="true" />
+          <span className="text-lg font-semibold tracking-tight text-[#0e4332]">Everframe</span>
         </Link>
 
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1a1d1b]">
           {mode === "login" ? "Sign in to your studio" : "Reset your password"}
         </h1>
-        <p className="mt-1 text-sm text-[#5c5b55]">
+        <p className="mt-1 text-sm text-[#5d6058]">
           {mode === "login"
             ? "Manage events, QR codes, uploads, and guest analytics."
             : "We'll send an expiring recovery link to your email."}
@@ -92,32 +92,32 @@ function LoginForm() {
           </div>
         )}
         {message && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+          <div className="mt-4 rounded-xl border border-[#0e4332]/20 bg-[#e7efe9] px-3.5 py-2.5 text-sm text-[#0e4332]">
             {message}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">Email</label>
+            <label className="mb-1.5 block text-sm font-medium text-[#1a1d1b]">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="studio@example.com"
-              className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+              className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
             />
           </div>
 
           {mode === "login" && (
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-sm font-medium">Password</label>
+                <label className="text-sm font-medium text-[#1a1d1b]">Password</label>
                 <button
                   type="button"
                   onClick={() => setMode("reset")}
-                  className="text-xs font-medium text-[#5c5b55] hover:text-[#161614]"
+                  className="text-xs font-medium text-[#0e4332] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -128,7 +128,7 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#e6e2da] bg-[#faf9f7] px-3.5 py-2.5 text-sm outline-none focus:border-[#161614]"
+                className="w-full rounded-xl border border-[#d7d2c4] bg-[#f4f1e8] px-3.5 py-2.5 text-sm text-[#1a1d1b] outline-none placeholder:text-[#86897f] focus:border-[#0e4332]"
               />
             </div>
           )}
@@ -136,7 +136,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#161614] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#2d2d2a] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e4332] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#0a3326] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {mode === "login" ? "Sign in" : "Send reset link"}
@@ -146,15 +146,15 @@ function LoginForm() {
         {mode === "login" && (
           <>
             <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#e6e2da]" />
-              <span className="text-xs text-[#5c5b55]">or</span>
-              <div className="h-px flex-1 bg-[#e6e2da]" />
+              <div className="h-px flex-1 bg-[#d7d2c4]" />
+              <span className="text-xs text-[#5d6058]">or</span>
+              <div className="h-px flex-1 bg-[#d7d2c4]" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#e6e2da] bg-white px-4 py-2.5 text-sm font-medium text-[#161614] hover:bg-[#f3f1ec]"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-[#0e4332] bg-transparent px-4 py-2.5 text-sm font-medium text-[#0e4332] transition hover:bg-[#0e4332]/5"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -164,25 +164,25 @@ function LoginForm() {
               </svg>
               Continue with Google
             </button>
-            <p className="mt-2 text-center text-[11px] text-[#5c5b55]">
+            <p className="mt-2.5 text-center text-[11px] text-[#5d6058]">
               Google sign-in is separate from granting access to an event&apos;s Drive folder.
             </p>
           </>
         )}
 
-        <div className="mt-6 text-center text-sm text-[#5c5b55]">
+        <div className="mt-6 text-center text-sm text-[#5d6058]">
           {mode === "reset" ? (
             <button
               type="button"
               onClick={() => setMode("login")}
-              className="font-medium text-[#161614] hover:underline"
+              className="font-medium text-[#0e4332] hover:underline"
             >
               Back to sign in
             </button>
           ) : (
             <>
               New to Everframe?{" "}
-              <Link href="/signup" className="font-medium text-[#161614] hover:underline">
+              <Link href="/signup" className="font-medium text-[#0e4332] hover:underline">
                 Create a studio account
               </Link>
             </>
