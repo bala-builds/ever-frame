@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminApi, writeAuditLog } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
+import { removePhotoCompletely } from "@/lib/photo-removal";
 
 const schema = z.object({
   status: z.enum(["resolved", "dismissed"]),
@@ -30,10 +31,10 @@ export async function PATCH(
   if (!report) return NextResponse.json({ error: "Report not found" }, { status: 404 });
 
   if (parsed.data.remove_photo && parsed.data.status === "resolved") {
-    await service
-      .from("photos")
-      .update({ status: "removed", deleted_at: new Date().toISOString() })
-      .eq("id", report.photo_id);
+    // The same helper the studio uses: R2 objects, face embeddings, purge record.
+    // This route used to flip the status only, so a takedown resolved here left the
+    // full-resolution file and the biometric vector in place.
+    await removePhotoCompletely(service, report.photo_id);
   }
 
   await service
