@@ -1,9 +1,19 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 
-export async function getSessionProfile(): Promise<Profile | null> {
+/**
+ * One verified session lookup and one profile read per request.
+ *
+ * This used to run again in every page under the studio layout: the layout called
+ * requireStudioPage(), then the page called it again, each doing a network
+ * getUser() (about 85ms) plus a profile select. React's cache() makes the layout
+ * and the page share the same result inside one render pass, so a soft navigation
+ * pays for it once.
+ */
+export const getSessionProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createServerSupabase();
   const {
     data: { user },
@@ -18,7 +28,7 @@ export async function getSessionProfile(): Promise<Profile | null> {
     .maybeSingle();
 
   return (profile as Profile) ?? null;
-}
+});
 
 export async function requireStudioPage(): Promise<Profile> {
   const profile = await getSessionProfile();
