@@ -17,6 +17,9 @@
     },
     "src/app/api/guest/[slug]/search/route.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/events/[id]/watermarks/process/route.ts": {
+      "maxDuration": 60
     }
   }
 }
