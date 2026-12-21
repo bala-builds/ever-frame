@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdminPage, formatBytes } from "@/lib/auth";
 import { createServiceSupabase } from "@/lib/supabase/server";
+import { byKey, metricValue, num, type EventMetrics, type OwnerMetrics } from "@/lib/metrics";
 import { AlertTriangle, Download } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -12,36 +13,42 @@ export default async function AdminOverviewPage() {
   const [
     { data: profiles },
     { data: events },
-    { data: photos },
-    { data: jobs },
-    { data: analytics },
     { data: recentAudit },
+    { data: totalRows },
+    { data: ownerRows },
+    { data: eventRows },
     { count: openReports },
   ] = await Promise.all([
     service.from("profiles").select("id, email, studio_name, display_name, role, status"),
     service.from("events").select("id, title, owner_id, status"),
-    service.from("photos").select("id, owner_id, event_id, file_size_bytes, status").neq("status", "removed"),
-    service.from("ingest_jobs").select("id, state"),
-    service.from("analytics_events").select("event_id, event_type, session_id").limit(50000),
     service.from("audit_logs").select("id, actor_email, action, target_type, created_at").order("created_at", { ascending: false }).limit(8),
+    service.rpc("platform_totals"),
+    service.rpc("owner_metrics", { p_owner_ids: (profiles ?? []).map((p) => p.id) }),
+    service.rpc("event_metrics", { p_event_ids: (events ?? []).map((e) => e.id) }),
     service.from("photo_removal_requests").select("id", { count: "exact", head: true }).eq("status", "open"),
   ]);
 
-  const storageBytes = (photos ?? []).reduce((s, p) => s + Number(p.file_size_bytes ?? 0), 0);
-  const analyticsList = analytics ?? [];
-  const failedJobs = (jobs ?? []).filter((j) => j.state === "failed" || j.state === "dead_letter").length;
-  const pendingUsers = (profiles ?? []).filter((p) => p.status === "pending").length;
+  // Counted in Postgres (migration 0014). These used to be JavaScript sums over
+  // photo and analytics rows, which silently stopped at 1,000 rows.
+  const totals = ((totalRows ?? [])[0] ?? {}) as Record<string, unknown>;
+  const ownerMetrics = byKey((ownerRows ?? []) as OwnerMetrics[], "owner_id");
+  const eventMetrics = byKey((eventRows ?? []) as EventMetrics[], "event_id");
+
+  const storageBytes = num(totals.storage_used_bytes);
+  const failedJobs = num(totals.failed_jobs);
+  const pendingUsers = num(totals.pending_photographers);
 
   const ownerStorage: Record<string, number> = {};
   const ownerPhotos: Record<string, number> = {};
   const eventStorage: Record<string, number> = {};
   const eventPhotos: Record<string, number> = {};
-  for (const p of photos ?? []) {
-    const size = Number(p.file_size_bytes ?? 0);
-    ownerStorage[p.owner_id] = (ownerStorage[p.owner_id] ?? 0) + size;
-    ownerPhotos[p.owner_id] = (ownerPhotos[p.owner_id] ?? 0) + 1;
-    eventStorage[p.event_id] = (eventStorage[p.event_id] ?? 0) + size;
-    eventPhotos[p.event_id] = (eventPhotos[p.event_id] ?? 0) + 1;
+  for (const id of Object.keys(ownerMetrics)) {
+    ownerStorage[id] = metricValue(ownerMetrics, id, "storage_bytes");
+    ownerPhotos[id] = metricValue(ownerMetrics, id, "photo_count");
+  }
+  for (const id of Object.keys(eventMetrics)) {
+    eventStorage[id] = metricValue(eventMetrics, id, "storage_bytes");
+    eventPhotos[id] = metricValue(eventMetrics, id, "photo_count");
   }
 
   const ownerEvents: Record<string, number> = {};
@@ -57,12 +64,9 @@ export default async function AdminOverviewPage() {
 
   const eventVisits: Record<string, number> = {};
   const eventDownloads: Record<string, number> = {};
-  for (const a of analyticsList) {
-    if (a.event_type === "qr_visit" || a.event_type === "page_view") {
-      eventVisits[a.event_id] = (eventVisits[a.event_id] ?? 0) + 1;
-    } else if (a.event_type === "download_request") {
-      eventDownloads[a.event_id] = (eventDownloads[a.event_id] ?? 0) + 1;
-    }
+  for (const id of Object.keys(eventMetrics)) {
+    eventVisits[id] = metricValue(eventMetrics, id, "visits");
+    eventDownloads[id] = metricValue(eventMetrics, id, "downloads");
   }
 
   const topUsers = (profiles ?? [])
@@ -93,32 +97,32 @@ export default async function AdminOverviewPage() {
   const stats = [
     {
       label: "Photographers",
-      value: (profiles ?? []).filter((p) => p.role === "photographer").length,
-      hint: `${(profiles ?? []).filter((p) => p.role === "photographer" && p.status === "active").length} active · ${pendingUsers} pending`,
+      value: num(totals.total_photographers),
+      hint: `${num(totals.active_photographers)} active · ${pendingUsers} pending`,
     },
     {
       label: "Events",
-      value: (events ?? []).length,
-      hint: `${(events ?? []).filter((e) => e.status === "published").length} live · ${(events ?? []).filter((e) => e.status === "archived").length} archived`,
+      value: num(totals.total_events),
+      hint: `${num(totals.live_events)} live · ${num(totals.archived_events)} archived`,
     },
     {
       label: "Photos stored",
-      value: (photos ?? []).length,
+      value: num(totals.total_photos),
       hint: formatBytes(storageBytes),
     },
     {
       label: "Est. unique guests",
-      value: new Set(analyticsList.map((a) => a.session_id)).size,
-      hint: `${analyticsList.filter((a) => a.event_type === "qr_visit").length} QR visits`,
+      value: num(totals.unique_guests),
+      hint: `${num(totals.qr_visits)} QR visits`,
     },
     {
       label: "Selfie searches",
-      value: analyticsList.filter((a) => a.event_type === "selfie_attempt").length,
-      hint: `${analyticsList.filter((a) => a.event_type === "download_request").length} downloads`,
+      value: num(totals.selfie_searches),
+      hint: `${num(totals.downloads)} downloads`,
     },
     {
       label: "Ingest queue",
-      value: (jobs ?? []).filter((j) => j.state === "queued" || j.state === "running").length,
+      value: num(totals.queued_jobs),
       hint: `${failedJobs} failed`,
     },
   ];
