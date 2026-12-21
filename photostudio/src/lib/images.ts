@@ -75,3 +75,15 @@ export async function processImageVariants(
     watermark1280,
   };
 }
+
+/**
+ * Watermarked derivative on its own. Used when a watermark is switched on after
+ * the photo was ingested: re-running processImageVariants would re-encode and
+ * re-upload all three thumbnails for no reason.
+ */
+export async function renderWatermarkDerivative(input: Buffer, label: string): Promise<Buffer> {
+  const base = await sharp(input).rotate().resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
+  const meta = await sharp(base).metadata();
+  const overlay = buildWatermarkSvg(meta.width ?? 640, meta.height ?? 480, label);
+  return sharp(base).composite([{ input: overlay, gravity: "center" }]).webp({ quality: 82 }).toBuffer();
+}
